@@ -614,6 +614,172 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(info["title"], "Fix bug")
         self.assertEqual(info["trajectory"]["raw_schema"], "opencode-session-jsonl")
 
+    def test_opencode_user_attachments_keep_saved_inputs_and_provenance(self) -> None:
+        from roller.actf.opencode import opencode_events_to_actf
+        from roller.atif import export_sample
+        from roller.importer import OPENCODE
+        from roller.viewer.app import RollerRun
+
+        path = f"{CWD}/example file.txt"
+        preamble = "Called the Read tool with the following input: " + json.dumps(
+            {"filePath": path}
+        )
+        result = f"<path>{path}</path>\n<type>file</type>\n<content>\n1: Saved file text\n</content>"
+        expansion = [
+            {"type": "text", "synthetic": True, "text": text}
+            for text in (preamble, result)
+        ]
+        attachment = {
+            "type": "file",
+            "mime": "text/plain",
+            "filename": "example file.txt",
+            "url": f"file://{CWD}/example%20file.txt",
+        }
+        prompt = {"type": "text", "text": "Summarize the attachment."}
+        expected = [{"type": "text", "text": text} for text in (preamble, result)]
+        inline = {**attachment, "url": "data:text/plain;base64,SGk="}
+        inline_input = [
+            {"type": "text", "text": text}
+            for text in (preamble.replace(path, attachment["filename"]), "Hi")
+        ]
+        directory = {**attachment, "mime": "application/x-directory"}
+        directory_input = [
+            expected[0],
+            {
+                "type": "text",
+                "text": f"<path>{path}</path>\n<type>directory</type>\n<entries>\nREADME.md\n</entries>",
+            },
+        ]
+        cases = (
+            (
+                "expanded",
+                [*expansion, attachment, {**prompt, "ignored": True}, prompt],
+                expected + [prompt],
+                None,
+            ),
+            (
+                "inline",
+                [{**part, "synthetic": True} for part in inline_input]
+                + [inline, prompt],
+                inline_input + [prompt],
+                None,
+            ),
+            (
+                "directory",
+                [{**part, "synthetic": True} for part in directory_input]
+                + [directory, prompt],
+                directory_input + [prompt],
+                None,
+            ),
+            (
+                "unresolved",
+                [*expansion, {**attachment, "url": f"file://{CWD}/other.txt"}, prompt],
+                expected + [prompt],
+                "OpenCode user attachment has no saved model-visible Read text",
+            ),
+            (
+                "unsupported",
+                [
+                    {
+                        **attachment,
+                        "mime": "application/pdf",
+                        "url": "data:application/pdf;base64," + "A" * 5000,
+                    }
+                ],
+                [],
+                "OpenCode user attachment cannot be represented in SFT",
+            ),
+        )
+        reply = {"type": "text", "text": "Done."}
+        request = {
+            "type": "request",
+            "body": {"messages": [{"role": "system", "content": "System."}]},
+        }
+        for name, parts, _, _ in cases:
+            session = {
+                "type": "session_export",
+                "data": {
+                    "info": {"id": name, "directory": CWD},
+                    "messages": [
+                        {
+                            "info": {"id": mid, "sessionID": name, "role": role},
+                            "parts": [
+                                {**part, "id": f"{mid}-{i}", "messageID": mid}
+                                for i, part in enumerate(message_parts)
+                            ],
+                        }
+                        for mid, role, message_parts in (
+                            ("m1", "user", parts),
+                            ("m2", "assistant", [reply]),
+                        )
+                    ],
+                },
+            }
+            _jsonl(self.sources / f"{name}.jsonl", [session])
+            with self.assertRaisesRegex(ValueError, "text-only SFT: file"):
+                opencode_events_to_actf([request, session])
+
+        sessions, _ = discover([self.sources], harness=OPENCODE)
+        summary = import_sessions(self.run, sessions, parallel=1)
+        self.assertEqual((summary.new, summary.failed, summary.sft), (5, [], 3))
+        samples = self.samples()
+        viewer = RollerRun(self.run)
+        for name, parts, user_content, reason in cases:
+            with self.subTest(name=name):
+                sample, info = samples[name]
+                native_file = next(part for part in parts if part["type"] == "file")
+                raw = json.loads((sample / "trace.jsonl").read_text())
+                saved_parts = raw["data"]["messages"][0]["parts"]
+                saved_file = next(
+                    part for part in saved_parts if part["type"] == "file"
+                )
+                self.assertEqual(
+                    {key: saved_file[key] for key in native_file}, native_file
+                )
+                actf = json.loads((sample / "trace_ACTF.json").read_text())
+                (step,) = actf["steps"]
+                self.assertEqual(step["user_content"], user_content)
+                (metadata,) = step["extra"]["user_attachments"]
+                self.assertEqual(metadata["mime"], native_file["mime"])
+                if name == "unsupported":
+                    self.assertTrue(metadata["url"]["omitted"])
+                else:
+                    self.assertEqual(metadata, saved_file)
+
+                rollout = viewer.list_tasks(query=name)["items"][0]["rollouts"][0]
+                detail = viewer.rollout_detail(rollout["id"])
+                self.assertEqual(detail["trajectory"]["sft_unavailable_reason"], reason)
+                visible_step = viewer.step_detail(rollout["id"], 0)
+                self.assertEqual(
+                    json.loads(visible_step["user_attachments"]["text"]), [metadata]
+                )
+                self.assertEqual(visible_step["assistant"]["content"]["text"], "Done.")
+
+                atif_path = export_sample(self.run, sample, self.run / "atif" / name)
+                atif = json.loads(atif_path.read_text())
+                self.assertEqual(atif["steps"][0]["source"], "user")
+                self.assertEqual(
+                    atif["steps"][0]["extra"]["user_attachments"], [metadata]
+                )
+                self.assertEqual(atif["steps"][-1]["message"], "Done.")
+                self.assertEqual(
+                    atif["extra"]["roller"].get("sft_unavailable_reason"), reason
+                )
+
+                self.assertEqual(actf.get("sft_unavailable_reason"), reason)
+                sft_path = sample / "trace_SFT.json"
+                if reason:
+                    self.assertFalse(sft_path.exists())
+                    self.assertEqual(
+                        info["runtime"]["trajectory_conversion"],
+                        {"status": "unavailable", "target": "sft", "error": reason},
+                    )
+                else:
+                    sft = json.loads(sft_path.read_text())
+                    self.assertEqual(
+                        sft["messages"][1], {"role": "user", "content": user_content}
+                    )
+
     def test_opencode_sqlite_db_discovery_import_and_incremental_update(self) -> None:
         from roller.importer import OPENCODE
 

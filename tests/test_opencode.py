@@ -141,6 +141,9 @@ class OpenCodeTraceTests(unittest.TestCase):
         )
         actf = opencode_events_to_actf(events)
         self.assertEqual(
+            opencode_events_to_actf(events, require_captured_requests=False), actf
+        )
+        self.assertEqual(
             actf["steps"][0]["user_content"],
             [
                 {"type": "text", "text": "Read token"},

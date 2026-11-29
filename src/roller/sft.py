@@ -23,7 +23,8 @@ class SFTUnsupportedContentError(SFTConversionError):
 # Multimodal SFT contract: messages with images use standard OpenAI multimodal
 # content lists (`{"type": "text", "text": ...}` and
 # `{"type": "image_url", "image_url": {"url": "data:<mime>;base64,..."}}`).
-# Text-only messages keep a plain string ``content``.
+# Text-only messages normally use a string. Saved user text parts can be kept
+# as a list when their original boundaries matter.
 _LEGACY_IMAGE_PLACEHOLDER = "<image>"
 _IMAGE_MEDIA_TYPES = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif"})
 
@@ -206,7 +207,9 @@ def parse_image_data_uri(uri: str, field: str = "image_url.url") -> tuple[str, b
     return media_type, decoded
 
 
-def _message_content(value: Any, field: str) -> str | list[dict[str, Any]]:
+def _message_content(
+    value: Any, field: str, *, preserve_text_parts: bool = False
+) -> str | list[dict[str, Any]]:
     if isinstance(value, str):
         return value
     if not isinstance(value, list):
@@ -248,7 +251,7 @@ def _message_content(value: Any, field: str) -> str | list[dict[str, Any]]:
             raise SFTUnsupportedContentError(
                 f"{block_field} is non-text; SFT export would lose data"
             )
-    if not has_image:
+    if not has_image and not preserve_text_parts:
         return "\n".join(part["text"] for part in parts)
     return parts
 
@@ -290,9 +293,8 @@ def validate_sft_record(record: Any) -> None:
     """Check the top-level shape and OpenAI multimodal content contract.
 
     Records carry ``messages`` + ``tools`` (and ``target_start_index`` on
-    compaction segments). Text-only messages store a string ``content``;
-    multimodal messages store an OpenAI content-part list of ``text`` and
-    ``image_url`` blocks with canonical base64 data URIs.
+    compaction segments). Content is a string or an OpenAI content-part list
+    of ``text`` and ``image_url`` blocks with canonical base64 data URIs.
     """
     if not isinstance(record, Mapping):
         raise ValueError("SFT record must be a JSON object")
@@ -475,8 +477,12 @@ def actf_to_sft(trajectory: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(step, dict):
             raise SFTConversionError(f"{prefix} must be an object")
 
+        extra = step.get("extra")
         user_content = _message_content(
-            step.get("user_content", ""), f"{prefix}.user_content"
+            step.get("user_content", ""),
+            f"{prefix}.user_content",
+            preserve_text_parts=isinstance(extra, Mapping)
+            and bool(extra.get("user_attachments")),
         )
         if user_content:
             messages.append({"role": "user", "content": user_content})

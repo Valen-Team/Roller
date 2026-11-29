@@ -448,6 +448,7 @@ def openclaw_events_to_actf(
         None,
     )
     pending_user: str | list[Any] = ""
+    pending_user_attachments: list[dict[str, Any]] = []
     pending_user_time: str | None = None
     expected_users = tuple(user_messages) if user_messages is not None else ()
     user_index = 0
@@ -479,7 +480,12 @@ def openclaw_events_to_actf(
             expected = (
                 expected_users[user_index] if user_index < len(expected_users) else None
             )
-            value = user_content(message.get("content"), expected)
+            attachments = message.get("user_attachments")
+            value = (
+                message["content"]
+                if attachments
+                else user_content(message.get("content"), expected)
+            )
             if retry_after_empty_error and pending_user and value == pending_user:
                 # OpenClaw records its internal provider retry as the same user
                 # message again. Keep that transport detail in the raw trace,
@@ -490,6 +496,8 @@ def openclaw_events_to_actf(
             finish_current(message_time)
             user_index += 1
             pending_user = append_user_content(pending_user, value)
+            if attachments:
+                pending_user_attachments.extend(attachments)
             pending_user_time = pending_user_time or message_time
             continue
         if role == "assistant":
@@ -578,6 +586,9 @@ def openclaw_events_to_actf(
                 "started_at": started_at or "",
                 "finished_at": finished_at,
             }
+            if pending_user_attachments:
+                current["extra"] = {"user_attachments": pending_user_attachments}
+                pending_user_attachments = []
             pending_user = ""
             pending_user_time = None
             continue

@@ -173,14 +173,21 @@ def actf_to_atif(
     for row in trajectory["steps"]:
         started_at = _timestamp(row.get("started_at"))
         time = {"timestamp": started_at} if started_at else {}
+        step_extra = dict(row.get("extra") or {})
+        attachments = step_extra.pop("user_attachments", None)
         user = _content(row.get("user_content", ""), images)
-        if user:
-            steps.append(
-                {"step_id": len(steps) + 1, **time, "source": "user", "message": user}
-            )
+        if user or attachments:
+            user_step = {
+                "step_id": len(steps) + 1,
+                **time,
+                "source": "user",
+                "message": user,
+            }
+            if attachments:
+                user_step["extra"] = {"user_attachments": attachments}
+            steps.append(user_step)
 
         assistant = row["assistant_content"]
-        step_extra = dict(row.get("extra") or {})
         step: dict[str, Any] = {"step_id": len(steps) + 1, **time, "source": "agent"}
         if isinstance(step_extra.get("model"), str):
             step["model_name"] = step_extra["model"]

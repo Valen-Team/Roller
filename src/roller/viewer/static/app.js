@@ -204,6 +204,7 @@
     loadingStep: ["Loading step…", "正在加载 step 内容…"],
     noStepContent: ["This step has no text or tool events.", "该 step 没有可展示的文本或工具事件。"],
     userMessage: ["User message", "用户消息"],
+    userAttachments: ["User attachments", "用户附件"],
     reasoning: ["Reasoning", "Reasoning"],
     showReasoning: ["Show reasoning", "展开 reasoning"],
     hideReasoning: ["Hide reasoning", "收起 reasoning"],
@@ -247,6 +248,7 @@
     missing: ["missing", "缺失"],
     path: ["Path", "路径"],
     error: ["Error", "错误"],
+    sftUnavailable: ["SFT unavailable", "SFT 不可用"],
     graderError: ["Grader error", "评分错误"],
     noConversation: ["This task has no User Simulator conversation.", "该 task 没有 User Simulator 对话。"],
     termination: ["Termination", "终止原因"],
@@ -511,6 +513,7 @@
     }).join("");
     return [
       textSection("user", t("userMessage"), step.user, index),
+      textSection("user", t("userAttachments"), step.user_attachments, index),
       textSection("reasoning", t("reasoning"), step.assistant?.reasoning, index),
       toolHtml,
       observations.map((item) => observationSection(item, index)).join(""),
@@ -635,6 +638,7 @@
       body = `<dl class="info-table">${infoRows(detail.rollout).map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>`;
       if (detail.rollout.error) body += `<h3>${th("error")}</h3><pre class="code-block inspector-code">${escapeHtml(detail.rollout.error)}</pre>`;
       if (detail.rollout.bench?.error) body += `<h3>${th("graderError")}</h3><pre class="code-block inspector-code">${escapeHtml(detail.rollout.bench.error)}</pre>`;
+      if (detail.trajectory?.sft_unavailable_reason) body += `<h3>${th("sftUnavailable")}</h3><pre class="code-block inspector-code">${escapeHtml(detail.trajectory.sft_unavailable_reason)}</pre>`;
     } else if (state.inspectorTab === "conversation") {
       body = detail.conversation_error
         ? `<div class="empty-list">${escapeHtml(detail.conversation_error)}</div>`

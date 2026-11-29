@@ -16,6 +16,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 ### Fixed
 
 - `roller export --format tokens` writes an empty `tokens.jsonl` and reports zero counts for imported runs without recorded token IDs.
+- `roller import --harness opencode` retains conversations with non-image user attachments. SFT keeps the saved model-visible text parts when available and reports why an attachment prevents export otherwise.
 
 ## 0.7.0 - 2026-11-27
 

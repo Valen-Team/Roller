@@ -569,6 +569,7 @@ class RollerRun:
             "system_prompt": _text_view(actf.get("system_prompt"), MAX_TEXT_LIMIT),
             "tools": tools if isinstance(tools, list) else [],
             "tools_captured": isinstance(tools, list),
+            "sft_unavailable_reason": actf.get("sft_unavailable_reason"),
             "step_count": len(steps),
             "steps": [
                 self._step_summary(index, step) for index, step in enumerate(steps)
@@ -627,6 +628,7 @@ class RollerRun:
                         "content": _blocks_view(observation.get("content"), text_limit),
                     }
                 )
+        attachments = _mapping(step.get("extra")).get("user_attachments")
         return {
             "index": step_index,
             "step_id": step.get("step_id", step_index + 1),
@@ -637,6 +639,12 @@ class RollerRun:
             ),
             "metric": _mapping(step.get("metric")),
             "user": _blocks_view(step.get("user_content"), text_limit),
+            "user_attachments": _text_view(
+                json.dumps(attachments, ensure_ascii=False, indent=2)
+                if attachments
+                else "",
+                text_limit,
+            ),
             "assistant": {
                 "reasoning": _text_view(assistant.get("reasoning_content"), text_limit),
                 "content": _text_view(assistant.get("content"), text_limit),

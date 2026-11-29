@@ -9,11 +9,15 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from roller.actf import openclaw_events_to_actf
 from roller.opencode_capture import native_messages, root_session_ids
 from roller.storage import atomic_write_json
 from roller.usage import ZERO_USAGE
+
+_TEXT_ATTACHMENT_TYPES = {"text/plain": "file", "application/x-directory": "directory"}
+_READ_PREAMBLE = "Called the Read tool with the following input: "
 
 
 def read_opencode_events(path: Path) -> list[dict[str, Any]]:
@@ -39,9 +43,8 @@ def _timestamp(milliseconds):
 def _attachment_metadata(value: Any) -> Any:
     """Keep attachment provenance without copying large inline payloads to ACTF.
 
-    OpenCode's ``read`` tool returns images as data URLs in ``attachments``.
-    The native JSONL remains the lossless source, while ACTF/SFT gets a bounded,
-    auditable description instead of duplicating multi-megabyte base64 strings.
+    OpenCode's file parts and tool results can carry data URLs. The native
+    JSONL remains the lossless source for the bounded attachment metadata.
     """
 
     if isinstance(value, dict):
@@ -86,6 +89,47 @@ def _image_block(file: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(image_url, str) or not image_url:
         raise ValueError("OpenCode image attachment must contain a URL")
     return {"type": "image", "data": image_url, "mimeType": mime.lower()}
+
+
+def _has_saved_attachment_text(parts: list[dict[str, Any]], index: int) -> bool:
+    """Recognize OpenCode's synthetic Read preamble and result for this file."""
+
+    file = parts[index]
+    url = file.get("url")
+    if index < 2 or not isinstance(url, str):
+        return False
+    preamble, result = parts[index - 2 : index]
+    if not all(
+        part.get("type") == "text"
+        and part.get("synthetic") is True
+        and not part.get("ignored")
+        and isinstance(part.get("text"), str)
+        for part in (preamble, result)
+    ) or not preamble["text"].startswith(_READ_PREAMBLE):
+        return False
+    try:
+        arguments = json.loads(preamble["text"][len(_READ_PREAMBLE) :])
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
+    if not isinstance(arguments, dict) or not isinstance(
+        arguments.get("filePath"), str
+    ):
+        return False
+    if parsed.scheme == "data" and file["mime"] == "text/plain":
+        return arguments["filePath"] == file.get("filename")
+    if parsed.scheme != "file":
+        return False
+    path = arguments["filePath"]
+    url_path = unquote(parsed.path)
+    if parsed.netloc not in {"", "localhost"}:
+        url_path = f"//{parsed.netloc}{url_path}"
+    # Native journals can be imported on a different OS from the one that wrote them.
+    windows_path = path.replace("\\", "/")
+    if path != url_path and url_path not in {windows_path, f"/{windows_path}"}:
+        return False
+    kind = _TEXT_ATTACHMENT_TYPES[file["mime"]]
+    return result["text"].startswith(f"<path>{path}</path>\n<type>{kind}</type>\n")
 
 
 def _tool_result_content(result: str, attachments: list[Any]) -> list[dict[str, Any]]:
@@ -179,12 +223,18 @@ def opencode_events_to_actf(
                 raise ValueError("OpenCode native assistant contains an error")
             info = {**info, "finish": info.get("finish") or "error"}
             sft_unavailable_reason = "OpenCode recorded a context overflow"
-        content, results = [], []
-        for part in parts:
+        content, results, user_attachments = [], [], []
+        for index, part in enumerate(parts):
             kind = part["type"]
             if kind == "text":
                 if not isinstance(part.get("text"), str):
                     raise ValueError("OpenCode text part must contain text")
+                if (
+                    role == "user"
+                    and not require_captured_requests
+                    and part.get("ignored")
+                ):
+                    continue
                 content.append({"type": "text", "text": part["text"]})
             elif (
                 kind == "file"
@@ -192,6 +242,17 @@ def opencode_events_to_actf(
                 and (image := _image_block(part)) is not None
             ):
                 content.append(image)
+            elif kind == "file" and role == "user" and not require_captured_requests:
+                user_attachments.append(_attachment_metadata(part))
+                mime = part.get("mime")
+                if not isinstance(mime, str) or mime not in _TEXT_ATTACHMENT_TYPES:
+                    sft_unavailable_reason = (
+                        "OpenCode user attachment cannot be represented in SFT"
+                    )
+                elif not _has_saved_attachment_text(parts, index):
+                    sft_unavailable_reason = (
+                        "OpenCode user attachment has no saved model-visible Read text"
+                    )
             elif kind == "reasoning" and role == "assistant":
                 content.append({"type": "thinking", "thinking": part["text"]})
             elif kind == "tool" and role == "assistant":
@@ -308,6 +369,10 @@ def opencode_events_to_actf(
             },
             "stopReason": info.get("finish", ""),
         }
+        if user_attachments:
+            # OpenCode sends the expanded text as separate parts, in native order.
+            message["content"] = [block for block in content if block.get("text") != ""]
+            message["user_attachments"] = user_attachments
         rows.append(
             {
                 "type": "message",
