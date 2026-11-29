@@ -1,0 +1,1 @@
+{"schema_version":"roller.task/v1","id":"count_checklist_items","file_root":"files","prompt":"Read inputs/checklist.txt and count the items in its bulleted list. Write only that number to outputs/item-count.txt.","timeout_seconds":300,"files":{"inputs":["inputs/checklist.txt"],"input_mode":"copy","output_dir":"outputs"}}
