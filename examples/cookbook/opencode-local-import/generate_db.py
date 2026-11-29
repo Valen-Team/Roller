@@ -13,14 +13,6 @@ def main() -> None:
     args = parser.parse_args()
 
     db_path = args.directory / "opencode.db"
-    try:
-        db_path.touch(exist_ok=False)
-    except FileExistsError:
-        parser.error(f"{db_path} already exists")
-    except FileNotFoundError:
-        parser.error(f"Directory does not exist: {args.directory}")
-    except NotADirectoryError:
-        parser.error(f"Not a directory: {args.directory}")
 
     project_id = "demo-project"
     directory = "opencode-demo"
