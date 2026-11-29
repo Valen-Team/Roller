@@ -86,7 +86,9 @@ roller view runs/my-sessions
 
 Roller 读取 `~/.claude/projects`、`~/.codex/sessions` 和 `~/.codex/archived_sessions`，包括压缩的 Codex 会话。`--harness`、`--since`、`--project` 用于筛选，再次运行会导入新增和有变化的会话。
 
-对于 Pi v1.6.1，运行 `roller import --harness pi` 可读取 `~/.pi/agent/sessions` 下的 v3 JSONL 会话，也可显式指定文件或目录。Viewer 展示 Pi 从磁盘重开时选中的分支，原始 JSONL 不作改动。导入的 Pi 会话暂不生成 SFT 记录。
+对于 Pi v1.6.1，运行 `roller import --harness pi` 可读取 `~/.pi/agent/sessions` 下的 v3 JSONL 会话，也可显式指定文件或目录。Viewer 展示 Pi 从磁盘重开时选中分支的原始历史，原始 JSONL 不作改动。
+
+如需导出 SFT，请在导入前把捕获的 `roller.call/v1` JSONL 放在原会话旁边，例如 `session.jsonl` 对应 `session.jsonl.calls.jsonl`。Roller 用原生助手响应 ID 匹配完整的 Chat Completions 调用，逐次把重建的文本消息和函数工具定义与真实请求对照。通过验证的调用写入 `sft_segments.jsonl`，每条记录仅把本次助手回复作为训练目标。缺少匹配的调用证据或遇到不支持的变换时，会话仍可查看，并显示 SFT 不可用的原因。
 
 [会话导入指南 →](https://valen-team.github.io/zh-Hans/roller/traces/import/)
 

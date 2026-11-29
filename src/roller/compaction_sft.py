@@ -753,6 +753,18 @@ def export_compaction_segments(
         keep_thinking=keep_thinking,
         images_inline=images_inline,
     )
+    return write_sft_segments(sample_dir, segments)
+
+
+def write_sft_segments(
+    sample_dir: Path, segments: list[tuple[dict[str, Any], dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """Write standard masked SFT records after validating the whole sample."""
+    try:
+        for _, record in segments:
+            validate_sft_record(record)
+    except ValueError as exc:
+        raise SFTConversionError(str(exc)) from exc
     for metadata, record in segments:
         atomic_write_json(sample_dir / metadata["path"], record)
     return [metadata for metadata, _ in segments]

@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from roller.actf.pi_session import PI_SESSION_SFT_REASON
 from roller.cli import main
 from roller.importer import CLAUDE_CODE, PI, default_roots, discover, import_sessions
 from roller.viewer.app import RollerRun
 
 WHEN = "2026-11-01T10:00:00.000Z"
 LATER = "2026-11-01T10:00:05.000Z"
+PI_SESSION_SFT_REASON = "missing captured Pi model Calls for per-call verification"
 
 
 def _header(sid: str = "pi-id") -> dict:

@@ -39,8 +39,13 @@ from roller.actf.pi_session import (
     pi_session_usage,
     read_pi_session,
 )
-from roller.compaction_sft import has_main_compaction
+from roller.compaction_sft import has_main_compaction, write_sft_segments
 from roller.opencode_capture import native_messages
+from roller.pi_session_sft import (
+    build_pi_session_sft,
+    is_pi_calls_file,
+    pi_calls_revision,
+)
 from roller.run_outputs import write_run_dataset, write_run_info
 from roller.sft import SFTConversionError, write_sft
 from roller.storage import atomic_write_json, safe_component
@@ -97,6 +102,7 @@ class Session:
     mtime: float
     source_kind: str = "file"
     digest: str | None = None
+    pi_sft_revision: str | None = None
 
     @property
     def key(self) -> tuple[str, str]:
@@ -199,6 +205,7 @@ def _probe_pi(path: Path, *, pi_only: bool) -> Session | None:
         _project(header.get("cwd")),
         stat.st_size,
         stat.st_mtime,
+        pi_sft_revision=pi_calls_revision(path),
     )
 
 
@@ -594,6 +601,8 @@ def discover(
             consider(session)
 
     for path in files:
+        if is_pi_calls_file(path):
+            continue
         pi = _probe_pi(path, pi_only=harness == PI)
         if pi is not None:
             consider(pi)
@@ -888,13 +897,20 @@ def import_session(
     metadata = _pi_metadata(pi_session) if pi_session else _metadata(session, trace)
     runtime: dict[str, Any] = {}
     sft = staging / "trace_SFT.json"
+    sft_segments = []
     try:
         if pi_session:
-            raise SFTConversionError(trajectory["sft_unavailable_reason"])
-        if has_main_compaction(trace, session.harness):
-            raise SFTConversionError("context reset SFT requires captured Calls")
-        write_sft(sft, trajectory)
+            sft_segments = write_sft_segments(
+                staging, build_pi_session_sft(pi_session, session.path)
+            )
+        else:
+            if has_main_compaction(trace, session.harness):
+                raise SFTConversionError("context reset SFT requires captured Calls")
+            write_sft(sft, trajectory)
     except SFTConversionError as exc:
+        if pi_session:
+            trajectory["sft_unavailable_reason"] = str(exc)
+            atomic_write_json(staging / "trace_ACTF.json", trajectory)
         runtime["trajectory_conversion"] = {
             "status": "unavailable",
             "target": "sft",
@@ -943,10 +959,11 @@ def import_session(
             "actf": "trace_ACTF.json",
             "actf_schema": "ACTF_v1.0",
             "sft": "trace_SFT.json" if sft.is_file() else None,
-            "tools_source": metadata["tools_source"]
+            **({"sft_segments": sft_segments} if sft_segments else {}),
+            "tools_source": ("captured" if sft_segments else metadata["tools_source"])
             or (trajectory.get("tools_capture") or {}).get("status"),
             "system_prompt_source": "captured"
-            if trajectory["system_prompt"]
+            if trajectory["system_prompt"] or sft_segments
             else "missing",
         },
         "conversation": None,
@@ -957,6 +974,11 @@ def import_session(
                 "source_path": str(session.path.resolve()),
                 "source_size": session.size,
                 "source_mtime": session.mtime,
+                **(
+                    {"pi_sft_revision": session.pi_sft_revision}
+                    if session.pi_sft_revision is not None
+                    else {}
+                ),
                 **(
                     {"source_digest": session.digest}
                     if session.digest is not None
@@ -1025,7 +1047,7 @@ def import_sessions(
             else (source.get("source_size"), source.get("source_mtime"))
             == (session.size, session.mtime)
         )
-        if unchanged:
+        if unchanged and source.get("pi_sft_revision") == session.pi_sft_revision:
             summary.unchanged += 1
         else:
             jobs.append((session, int(previous[1]["source_index"]), previous[0]))
@@ -1066,7 +1088,10 @@ def import_sessions(
     )
     write_run_info(run_dir, results, total_requests=len(results), state="finished")
     write_run_dataset(run_dir, results)
-    summary.sft = sum(bool(info["trajectory"].get("sft")) for info in results)
+    summary.sft = sum(
+        bool(info["trajectory"].get("sft") or info["trajectory"].get("sft_segments"))
+        for info in results
+    )
     return summary
 
 

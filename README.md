@@ -86,7 +86,9 @@ roller view runs/my-sessions
 
 Roller reads `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, including compressed Codex sessions. `--harness`, `--since` and `--project` narrow the selection, and running the command again imports the new and changed sessions.
 
-For Pi v1.6.1, run `roller import --harness pi` to read v3 JSONL sessions from `~/.pi/agent/sessions`, or pass a file or directory. The Viewer shows the branch Pi reopens from disk, and the original JSONL is preserved unchanged. Imported Pi sessions do not produce SFT records.
+For Pi v1.6.1, run `roller import --harness pi` to read v3 JSONL sessions from `~/.pi/agent/sessions`, or pass a file or directory. The Viewer shows the raw history of the branch Pi reopens from disk, and the original JSONL is preserved unchanged.
+
+To export SFT, place the captured `roller.call/v1` JSONL alongside the session (for example, `session.jsonl.calls.jsonl` beside `session.jsonl`) before importing. Roller matches native assistant response IDs to complete Chat Completions Calls and checks the replayed text messages and function tools against each actual request. Verified targets appear in `sft_segments.jsonl`, one masked record per call. Without matching Call evidence, or when the request uses an unsupported transformation, the session remains viewable with an SFT-unavailable reason.
 
 [Session import guide →](https://valen-team.github.io/roller/traces/import/)
 

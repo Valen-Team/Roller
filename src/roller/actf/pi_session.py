@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,16 +14,12 @@ from typing import Any
 from roller.actf import append_user_content, user_content
 from roller.storage import atomic_write_json
 
-PI_SESSION_SFT_REASON = (
-    "SFT export is not supported for imported Pi sessions: "
-    "per-call model inputs have not been verified"
-)
-
 
 @dataclass
 class PiSession:
     header: dict[str, Any]
     branch: list[dict[str, Any]]
+    duplicate_response_ids: set[str]
 
     def messages(self) -> Iterator[dict[str, Any]]:
         for entry in self.branch:
@@ -72,6 +69,7 @@ def read_pi_session(path: Path, *, session_id: str) -> PiSession:
             raise ValueError("missing Pi project directory on line 1")
 
         entries: dict[str, dict[str, Any]] = {}
+        response_ids: Counter[str] = Counter()
         leaf = None
         for number, line in enumerate(stream, 2):
             if not line.strip():
@@ -110,6 +108,9 @@ def read_pi_session(path: Path, *, session_id: str) -> PiSession:
                     )
                 ):
                     raise ValueError(f"invalid Pi message content at line {number}")
+                response_id = message.get("responseId")
+                if message["role"] == "assistant" and isinstance(response_id, str):
+                    response_ids[response_id] += 1
             entries[entry_id] = entry
             leaf = entry_id
 
@@ -119,7 +120,9 @@ def read_pi_session(path: Path, *, session_id: str) -> PiSession:
         branch.append(entry)
         leaf = entry["parentId"]
     branch.reverse()
-    return PiSession(header, branch)
+    return PiSession(
+        header, branch, {key for key, count in response_ids.items() if count > 1}
+    )
 
 
 def _assistant(content: Any) -> dict[str, Any]:
@@ -209,7 +212,6 @@ def convert_pi_session_trace(session: PiSession, destination: Path) -> dict[str,
         if session.branch
         else session.header["timestamp"],
         "steps": steps,
-        "sft_unavailable_reason": PI_SESSION_SFT_REASON,
     }
     atomic_write_json(destination, trajectory)
     return trajectory
