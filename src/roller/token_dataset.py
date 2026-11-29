@@ -79,7 +79,8 @@ def export_run(run_dir: Path, output: Path) -> tuple[int, int, int]:
     """Write ``tokens.jsonl``; return its samples, sequences and tokens."""
 
     info = json.loads((run_dir / "info.json").read_text(encoding="utf-8"))
-    logprobs_modes = (info["configuration"].get("token_ids") or {}).get("logprobs", {})
+    configuration = info.get("configuration", {})
+    logprobs_modes = (configuration.get("token_ids") or {}).get("logprobs", {})
     samples = [
         (path.parent, json.loads(path.read_text(encoding="utf-8")))
         for path in sorted(run_dir.glob("samples/*/*/info.json"))

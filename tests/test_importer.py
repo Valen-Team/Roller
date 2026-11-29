@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import sqlite3
@@ -9,6 +11,7 @@ from pathlib import Path
 
 import zstandard
 
+from roller.cli import main
 from roller.importer import discover, import_sessions
 
 CWD = "/Users/alice/work/demo"
@@ -256,6 +259,29 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(run_info["source"], "import")
         self.assertEqual(run_info["summary"]["ok"], 1)
         self.assertEqual(len((self.run / "sft.jsonl").read_text().splitlines()), 1)
+
+    def test_token_export_of_an_imported_session_is_empty(self) -> None:
+        claude = Claude()
+        _jsonl(
+            self.sources / "proj" / "s1.jsonl",
+            [claude.user("hi"), claude.assistant("m1", "hello")],
+        )
+        summary = self.run_import()
+        self.assertEqual((summary.new, summary.failed), (1, []))
+
+        with (
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
+            self.assertRaises(SystemExit) as exit_,
+        ):
+            main(["export", str(self.run), "--format", "tokens"])
+
+        output = self.run / "tokens" / "tokens.jsonl"
+        self.assertEqual(exit_.exception.code, 0)
+        self.assertEqual(output.read_bytes(), b"")
+        self.assertEqual(
+            stdout.getvalue(),
+            f"Exported 0 samples as 0 sequences of 0 tokens to {output}\n",
+        )
 
     def test_subagents_and_empty_sessions_are_not_samples(self) -> None:
         claude = Claude("main")
