@@ -1,10 +1,11 @@
 # OpenCode runtime for remote collection
 
 Use a prebuilt Linux sandbox that can write under `/roller` and run commands
-with Bash, tar and Python 3.10 or later. Install the same Roller checkout in
-the sandbox so the provider can stage task files and Roller can start its wire
-recorder there. Install the pinned OpenCode CLI and its plugin dependencies
-using the Docker build scripts:
+with Bash, tar and Python 3.10 or later. Install the Roller version the
+collector runs in the sandbox (for example `python3 -m pip install roller-agent==0.8.0`),
+so the provider can stage task files and Roller can start its wire recorder
+there. Install the pinned OpenCode CLI and its plugin dependencies using the
+Docker build scripts from a Roller checkout:
 
 ```sh
 python3 docker/opencode/install.py 1.19.6 https://registry.npmjs.org
@@ -19,7 +20,7 @@ into the sandbox for each task and checks the installed OpenCode version.
 The [Dockerfile](Dockerfile) lists the native tool dependencies to include
 in the template.
 
-From the same Roller checkout on the collector, configure the provider and
+On the collector, with the same Roller version, configure the provider and
 model credentials in the environment. For E2B, install the `e2b` extra in
 Python 3.11 or later and set `E2B_API_KEY`. Use copy mode
 (`files.input_mode: copy`) for explicit task inputs.

@@ -16,19 +16,17 @@ Remote sandboxes run task lists with one agent per task. A task with a
 
 ## Install
 
-Codex and OpenCode run in remote sandboxes from the current Roller source; a
-PyPI release does not include it yet. Install from a checkout, which also holds
-this task list:
+Install Roller 0.8.0 or later from PyPI. The task list lives in the Roller
+repository, so clone it as well and run the commands below from its root:
 
 ```bash
+python -m pip install roller-agent
 git clone https://github.com/Valen-Team/Roller.git
 cd Roller
-python -m pip install -e .
 ```
 
 For E2B, install the `e2b` extra instead, in Python 3.11 or later:
-`python -m pip install -e '.[e2b]'`, or without a checkout
-`python -m pip install 'roller-agent[e2b] @ git+https://github.com/Valen-Team/Roller.git@main'`.
+`python -m pip install 'roller-agent[e2b]'`.
 A provider package registered under the `roller.sandbox_providers` entry point
 works the same way; `roller doctor` lists the providers it finds.
 
@@ -70,7 +68,7 @@ A real collection needs:
 
 | Setting | Codex | OpenCode |
 | --- | --- | --- |
-| Sandbox template | `codex` on the `PATH` and the same Roller checkout on the template's Python path, as the [Codex note in the README](../../../README.md#capability-matrix) describes | Built as the [OpenCode runtime guide](../../../docker/opencode/README.md) describes |
+| Sandbox template | `codex` on the `PATH` and the collector's Roller version on the template's Python path, as the [Codex note in the README](../../../README.md#capability-matrix) describes | Built as the [OpenCode runtime guide](../../../docker/opencode/README.md) describes |
 | Model endpoint | A Responses API base, `--codex-api-base` | A Chat Completions API base, `--opencode-api-base` |
 | Model key | `OPENAI_API_KEY`, or the variable `--codex-api-key-env` names | `OPENAI_API_KEY`, or the variable `--opencode-api-key-env` names |
 | Provider | `E2B_API_KEY` for `e2b`, or what your provider package reads | same |
@@ -83,6 +81,8 @@ export OPENAI_API_KEY=...        # your model key
 export MODEL=...                 # the served model ID
 export MODEL_API_BASE=...        # reachable from the sandbox
 export E2B_API_KEY=...           # for --sandbox-provider e2b
+export CODEX_TEMPLATE=...        # your prepared Codex template
+export OPENCODE_TEMPLATE=...     # your prepared OpenCode template
 
 roller collect \
   --tasks examples/cookbook/remote-sandbox-codex-opencode/tasks.jsonl \
@@ -99,9 +99,8 @@ roller collect \
   --output runs --run-name remote-opencode
 ```
 
-`CODEX_TEMPLATE` and `OPENCODE_TEMPLATE` are the names of your prepared
-templates. Add `--wire-trace full --capture-calls` to record the model
-requests and responses as well.
+Add `--wire-trace full --capture-calls` to record the model requests and
+responses as well.
 
 ## Where the results are
 

@@ -4,8 +4,17 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 ## Unreleased
 
+## 0.8.0 - 2026-11-29
+
+Roller 0.8.0 imports native OpenCode and Pi sessions, runs Codex and OpenCode single-agent task lists in remote sandboxes, and adds `roller doctor`, JSON output for `roller bench report`, and diagnostics that say why compaction SFT windows split or fail to align.
+
+```bash
+uv tool install roller-agent    # or: python -m pip install roller-agent
+```
+
 ### Added
 
+- `roller import --harness opencode` imports native OpenCode sessions from its SQLite database, `opencode.db` under `$OPENCODE_DATA_DIR`, `$XDG_DATA_HOME/opencode` or `~/.local/share/opencode`, or from a database or data directory passed on the command line, including the older `storage/` layout. Root sessions become samples with the native record as `trace.jsonl`, ACTF and usage; subagent sessions are counted and left out. A session without context compaction also exports linear SFT, and running the import again updates changed sessions and skips unchanged ones.
 - `roller import --harness pi` imports native Pi v1.6.1 sessions. It preserves the original JSONL and shows the raw history of the reopened branch in the Viewer. Text Chat Completions sessions with matching captured Calls can export verified, per-call SFT segments.
 - OpenCode task lists can run in a remote sandbox with `--sandbox-provider NAME --sandbox-template NAME`. The pinned CLI runs in the sandbox, and Roller collects its native journal, ACTF, task outputs, and optional wire trace, Calls and token IDs.
 - `roller doctor` reports Python, `roller-agent`, Docker availability, optional extras, and sandbox providers.

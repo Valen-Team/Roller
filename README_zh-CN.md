@@ -86,6 +86,8 @@ roller view runs/my-sessions
 
 Roller 读取 `~/.claude/projects`、`~/.codex/sessions` 和 `~/.codex/archived_sessions`，包括压缩的 Codex 会话。`--harness`、`--since`、`--project` 用于筛选，再次运行会导入新增和有变化的会话。
 
+对于 OpenCode，`roller import --harness opencode` 读取其 SQLite 数据库（`$OPENCODE_DATA_DIR`、`$XDG_DATA_HOME/opencode` 或 `~/.local/share/opencode` 下的 `opencode.db`）中的根会话，子 agent 会话不导入。没有上下文压缩的会话同时导出 SFT。
+
 对于 Pi v1.6.1，运行 `roller import --harness pi` 可读取 `~/.pi/agent/sessions` 下的 v3 JSONL 会话，也可显式指定文件或目录。Viewer 展示 Pi 从磁盘重开时选中分支的原始历史，原始 JSONL 不作改动。
 
 如需导出 SFT，请在导入前把捕获的 `roller.call/v1` JSONL 放在原会话旁边，例如 `session.jsonl` 对应 `session.jsonl.calls.jsonl`。Roller 用原生助手响应 ID 匹配完整的 Chat Completions 调用，逐次把重建的文本消息和函数工具定义与真实请求对照。通过验证的调用写入 `sft_segments.jsonl`，每条记录仅把本次助手回复作为训练目标。缺少匹配的调用证据或遇到不支持的变换时，会话仍可查看，并显示 SFT 不可用的原因。
@@ -120,6 +122,7 @@ roller export runs/my-sessions                      # ATIF，Harbor 的轨迹格
 
 ## 最新动态
 
+- **2026-11-29**：Roller 0.8.0。[`roller import`](https://valen-team.github.io/zh-Hans/roller/traces/import/) 支持导入 OpenCode 和 Pi 原生会话，带有捕获 Calls 的 Pi 会话可导出逐次校验的 SFT。Codex 和 OpenCode 可在远程沙箱（`--sandbox-provider`）中运行单智能体 task 清单，并附[快速上手](examples/cookbook/remote-sandbox-codex-opencode/README.md)。新增 `roller doctor`、`roller bench report --json`、压缩窗口诊断（`window_break`，以及指明 Call 和 ACTF 步骤的报错），以及 Harness、bench 适配器和沙箱 provider 的贡献指南。
 - **2026-11-27**：Roller 0.7.0。新增 [Stirrup Harness](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/)、Claude Code 远程沙箱运行（`--sandbox-provider` 与可选 `route_http`）、[VIALS](https://valen-team.github.io/zh-Hans/roller/benches/vials/) 和 [ZeroBench](https://valen-team.github.io/zh-Hans/roller/benches/zerobench/) 适配、OpenAI 多模态 SFT 格式与 `roller export --format xtuner`、`--training-files-only` 精简留存模式，升级全部 8 种 Harness 固定版本，并完成内部模块的分层解耦重构。
 - **2026-11-20**：Roller 0.6.0。全量 Harness 支持 [token id 与 logprob 采集](https://valen-team.github.io/zh-Hans/roller/traces/token-ids/)（`--token-ids` 配合 `--capture-calls`，以及 `roller export --format tokens`），新增 Claude Code / Codex 代理协议转换（`--claude-chat-completions`、`--codex-chat-completions`）与 OpenCode WildClawBench Cookbook 示例。
 - **2026-11-19**：Roller 0.5.0。`roller import` 已随 PyPI 版本发布。DeepSeek Harness 可以用 `--sandbox-provider e2b` 在 [E2B 沙箱](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/#在-e2b-上运行-wildclawbench)里采集 WildClawBench，采集端不需要 Docker daemon。采集开始前检查凭据，并记录进度和 ETA；`roller clean` 清理已退出采集进程留下的容器；`roller export --format sft --min-score` 按得分筛选训练数据。
@@ -224,7 +227,7 @@ Harness 是容器内的 Agent 运行时，负责启动 Agent、提供工具并�
 | Codex | 支持 | 单智能体任务（`--sandbox-provider`） | 支持 | 支持（`--token-ids` 需 `--codex-chat-completions`） | 支持（`~/.codex`） | `ghcr.io/valen-team/roller-codex:0.172.0` |
 | Claude Code | 支持 | 支持（`--sandbox-provider`） | 支持 | 支持（`--token-ids` 需 `--claude-chat-completions`） | 支持（`~/.claude`） | 本地构建（`docker/claude-code`） |
 | Hermes | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
-| OpenCode | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-opencode:1.19.6` |
+| OpenCode | 支持 | 单智能体任务（`--sandbox-provider`） | 支持 | 支持 | 支持（`~/.local/share/opencode`） | `ghcr.io/valen-team/roller-opencode:1.19.6` |
 | DeepSeek Harness | 支持 | 仅 WildClawBench（`e2b` / `roller.sandbox_providers`） | 支持 | 支持 | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
 | Pi Agent | 支持 | — | 支持 | 支持 | 支持（`~/.pi/agent/sessions`） | `ghcr.io/valen-team/roller-pi:1.6.1` |
 | Stirrup | 支持 | 支持（`roller.sandbox_providers`） | — | 支持 | — | 基础镜像（`python:3.13-slim`） |
@@ -235,7 +238,7 @@ Stirrup 每个 task 运行一条 prompt，需要 Python 3.12 及以上和 `stirr
 
 rollout 在 Docker 容器中运行。DeepSeek Harness 还可以在 E2B 沙箱里运行 WildClawBench：安装 `roller-agent[e2b]` 并传入 `--sandbox-provider e2b --sandbox-template NAME`，见 [DeepSeek 指南](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/#在-e2b-上运行-wildclawbench)。Stirrup 也可以用远程沙箱：provider 包在 `roller.sandbox_providers` entry point 下注册，`--sandbox-provider NAME --sandbox-template NAME` 选定它和它的环境；agent 留在 Roller 进程里，沙箱执行它的命令。Claude Code 同样支持远程沙箱，在沙箱内直接启动模板挂载的 CLI（可通过 `--claude-sandbox-binary` 指定路径）。无外网出口的沙箱无法直连本地代理，provider 可选的 `route_http` 会经由沙箱 API 将 CLI 请求转回采集宿主机上的请求记录代理，`--wire-trace full`、`--capture-calls` 和 `--token-ids` 产出的文件与 Docker 模式一致。
 
-Codex 远程采集可从 Roller 当前源码安装。使用 E2B 时，运行 `python -m pip install 'roller-agent[e2b] @ git+https://github.com/Valen-Team/Roller.git@main'`。采集时使用 `--harness codex --sandbox-provider NAME --sandbox-template NAME`，显式声明的输入需设置 `files.input_mode` 为 `copy`。模板需提供 `codex`，并在 Python 路径安装与采集端相同版本的 Roller 源码。请求记录器在沙箱内启动，可借助 provider 的可选 `route_http` 访问模型端点。采集 token ID 时，将 `--capture-calls --codex-chat-completions --token-ids` 与能返回 token ID 且采集端可探测的 Chat Completions 端点一起使用。
+Codex 和 OpenCode 可以在远程沙箱中运行单智能体 task 清单。使用 E2B 时，运行 `python -m pip install 'roller-agent[e2b]'`。采集时使用 `--harness codex` 或 `--harness opencode`，加上 `--sandbox-provider NAME --sandbox-template NAME`，显式声明的输入需设置 `files.input_mode` 为 `copy`。Codex 模板需提供 `codex`，并在 Python 路径安装与采集端相同版本的 Roller；OpenCode 模板按 [docker/opencode/README.md](docker/opencode/README.md) 构建。[远程沙箱快速上手](examples/cookbook/remote-sandbox-codex-opencode/README.md) 用两种 Harness 运行同一条 task。请求记录器在沙箱内启动，可借助 provider 的可选 `route_http` 访问模型端点。采集 token ID 时，将 `--capture-calls --codex-chat-completions --token-ids` 与能返回 token ID 且采集端可探测的 Chat Completions 端点一起使用。
 
 各 Harness 的指南：[OpenClaw](https://valen-team.github.io/zh-Hans/roller/harnesses/openclaw-configuration/) · [Codex](https://valen-team.github.io/zh-Hans/roller/harnesses/codex-configuration/) · [Claude Code](https://valen-team.github.io/zh-Hans/roller/harnesses/claude-code-configuration/) · [Hermes](https://valen-team.github.io/zh-Hans/roller/harnesses/hermes-configuration/) · [OpenCode](https://valen-team.github.io/zh-Hans/roller/harnesses/opencode-configuration/) · [DeepSeek](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/) · [Pi Agent](https://valen-team.github.io/zh-Hans/roller/harnesses/pi-configuration/) · [Stirrup](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/)。
 
