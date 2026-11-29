@@ -810,22 +810,41 @@ class ImporterTests(unittest.TestCase):
         _, info1 = samples["db-1"]
         self.assertEqual(info1["trajectory"]["system_prompt_source"], "missing")
         self.assertEqual(info1["trajectory"]["tools_source"], "inferred")
+        self.assertEqual(info1["trajectory"]["sft"], "trace_SFT.json")
         self.assertEqual(samples["db-2"][1]["trajectory"]["tools_source"], "missing")
 
-        # Update only db-1 in opencode.db; db-2 must remain unchanged.
+        # OpenCode compacts db-1 by adding a user marker and an assistant summary.
+        compaction = {"type": "compaction", "auto": False}
+        summary_text = "The README was read."
+        compacted_at = 1762000020000
         conn = sqlite3.connect(db_path)
         try:
-            conn.execute(
-                "UPDATE part SET data = ?, time_updated = ? WHERE id = ?",
+            for message_id, part_id, created, message, part in (
+                ("m5", "p6", compacted_at, {"role": "user"}, compaction),
                 (
-                    json.dumps({"type": "text", "text": "Updated answer."}),
-                    1762000020000,
-                    "p3",
+                    "m6",
+                    "p7",
+                    compacted_at + 1000,
+                    {
+                        "role": "assistant",
+                        "parentID": "m5",
+                        "modelID": "claude-sonnet-4",
+                        "summary": True,
+                    },
+                    {"type": "text", "text": summary_text},
                 ),
-            )
+            ):
+                conn.execute(
+                    "INSERT INTO message VALUES (?, ?, ?, ?, ?)",
+                    (message_id, "db-1", created, created, json.dumps(message)),
+                )
+                conn.execute(
+                    "INSERT INTO part VALUES (?, ?, ?, ?, ?, ?)",
+                    (part_id, message_id, "db-1", created, created, json.dumps(part)),
+                )
             conn.execute(
                 "UPDATE session SET time_updated = ? WHERE id = ?",
-                (1762000020000, "db-1"),
+                (compacted_at + 1000, "db-1"),
             )
             conn.commit()
         finally:
@@ -833,8 +852,23 @@ class ImporterTests(unittest.TestCase):
 
         sessions2, _ = discover([opencode_root], harness=OPENCODE)
         summary2 = import_sessions(self.run, sessions2, parallel=1)
+        self.assertEqual(summary2.failed, [])
         self.assertEqual(summary2.updated, 1)
         self.assertEqual(summary2.unchanged, 1)
+        sample, info = self.samples()["db-1"]
+        trajectory = json.loads((sample / "trace_ACTF.json").read_text())
+        self.assertEqual(
+            trajectory["steps"][-1]["assistant_content"]["content"], summary_text
+        )
+        self.assertEqual(trajectory["steps"][0]["tools"][0]["id"], "call-1")
+        trace = json.loads((sample / "trace.jsonl").read_text())
+        marker = trace["data"]["messages"][-2]["parts"][0]
+        self.assertEqual({key: marker[key] for key in compaction}, compaction)
+        self.assertIsNone(info["trajectory"]["sft"])
+        self.assertFalse((sample / "trace_SFT.json").exists())
+        conversion = info["runtime"]["trajectory_conversion"]
+        self.assertEqual(conversion["status"], "unavailable")
+        self.assertIn("compaction", conversion["error"])
 
     def test_opencode_legacy_storage_json_import(self) -> None:
         from roller.importer import OPENCODE

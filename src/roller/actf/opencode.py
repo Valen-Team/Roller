@@ -256,6 +256,10 @@ def opencode_events_to_actf(
                 )
             elif kind in {"step-start", "step-finish", "snapshot", "patch", "retry"}:
                 continue  # Execution metadata remains in the native journal.
+            elif kind == "compaction" and not require_captured_requests:
+                sft_unavailable_reason = (
+                    "OpenCode compaction requires captured Calls for SFT"
+                )
             else:
                 raise ValueError(
                     f"OpenCode part would lose data in text-only SFT: {kind}"
