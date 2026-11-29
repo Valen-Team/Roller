@@ -29,6 +29,7 @@ from roller.harnesses.opencode import (
     _system_prompt,
 )
 from roller.models import RunRequest, Task
+from roller.sandbox import Sandbox, SandboxRun, SandboxTarget
 from roller.sft import SFTConversionError, actf_to_sft
 
 TOOL = {
@@ -738,6 +739,86 @@ class FakeRuntime(DockerRuntime):
 
 
 class OpenCodeHarnessTests(unittest.TestCase):
+    def test_remote_runner_is_started_once_per_turn_without_a_server(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task = Task("test", ("one", "two"), 0)
+            box = Mock(spec=Sandbox)
+            box.version = "sandbox-version"
+            process = box.spawn.return_value
+            process.wait.return_value = 0
+            sandbox_run = Mock(spec=SandboxRun)
+            sandbox_run.target = SandboxTarget("test", "template", box.version)
+            sandbox_run.create.return_value = box
+            runtime = Mock(spec=DockerRuntime)
+            harness = OpenCodeHarness(
+                OpenCodeConfig(
+                    api_key_env="LOCAL_TEST_KEY",
+                    sandbox_run=sandbox_run,
+                    remote_sandbox=True,
+                ),
+                0,
+                runtime,
+            )
+
+            def run(argv, **kwargs):
+                stdout = ""
+                if argv[-1] == "--check":
+                    stdout = "1.19.6"
+                elif argv[-1] == "/roller/opencode-state/result.json":
+                    stdout = '{"ok": true, "content": "TOKEN"}'
+                return subprocess.CompletedProcess(argv, 0, stdout, "")
+
+            def download(source, destination, **kwargs):
+                if source.endswith("/trace.jsonl"):
+                    write_events(destination)
+
+            box.run.side_effect = run
+            box.download.side_effect = download
+            with patch.dict(os.environ, {"LOCAL_TEST_KEY": "test-secret"}):
+                result = harness.run(RunRequest(0, task, "model", 60), Path(tmp), 1)
+
+            self.assertEqual(result.status, "ok", result.error)
+            self.assertEqual(result.metadata["turn_count"], 2)
+            self.assertEqual(
+                result.metadata["provenance"]["sandbox_version"], box.version
+            )
+            self.assertEqual(
+                [call.args[0] for call in box.spawn.call_args_list],
+                [
+                    [
+                        "python3",
+                        "/roller/opencode_runner.py",
+                        "--config",
+                        "/roller/opencode-state/turn.json",
+                    ]
+                ]
+                * 2,
+            )
+            runtime.run.assert_not_called()
+            sandbox_run.close.assert_called_once_with(
+                sandbox_run.create.call_args.args[0], box
+            )
+
+    def test_runner_reports_timeout_to_the_bridge(self):
+        runner = self.runner()
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            config = state / "turn.json"
+            config.write_text("{}")
+            with (
+                patch(
+                    "sys.argv",
+                    ["runner.py", "--config", str(config), "--state-dir", tmp],
+                ),
+                patch.object(runner, "run_turn", side_effect=TimeoutError("timed out")),
+                self.assertRaises(SystemExit),
+            ):
+                runner.main()
+            self.assertEqual(
+                json.loads((state / "result.json").read_text()),
+                {"ok": False, "timeout": True},
+            )
+
     def test_local_services_bypass_inherited_proxy(self):
         environment = {
             "NO_PROXY": "models.example.test,localhost",

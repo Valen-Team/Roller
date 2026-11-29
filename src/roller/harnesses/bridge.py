@@ -163,6 +163,8 @@ class BridgeSession(InteractiveSession):
     # False when the agent runs in the collecting process: the container then
     # only executes commands, gets no model key, and model calls stay local.
     agent_in_container: ClassVar[bool] = True
+    # Some SDK bridges need a separate process to preserve a live session.
+    _uses_remote_native_server: ClassVar[bool] = False
 
     def __init__(
         self,
@@ -540,7 +542,7 @@ class BridgeSession(InteractiveSession):
             self.upload(config_path, remote_config, f"{self.label} turn configuration")
             argv = [self.python, self.runner, "--config", remote_config]
             assert self.backend is not None
-            if self.sandbox is not None:
+            if self.sandbox is not None and self._uses_remote_native_server:
                 self._start_remote_native(remote_config)
             process = self.backend.spawn(
                 argv,

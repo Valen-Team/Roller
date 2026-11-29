@@ -307,6 +307,8 @@ def main():
     destination.unlink(missing_ok=True)
     try:
         result = run_turn(json.loads(Path(args.config).read_text()), state)
+    except (TimeoutError, subprocess.TimeoutExpired):
+        result = {"ok": False, "timeout": True}
     except Exception as exc:
         result = {"ok": False, "error": str(exc)}
     atomic_json(destination, result)

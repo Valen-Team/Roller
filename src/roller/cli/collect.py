@@ -292,7 +292,7 @@ def _collect(args: argparse.Namespace) -> int:
             raise ValueError("sandbox provider did not resolve an environment version")
         target = SandboxTarget(args.sandbox_provider, args.sandbox_template, version)
         sandbox_run = SandboxRun(run_dir, target, provider)
-        for name in ("deepseek", "claude-code", "stirrup"):
+        for name in ("deepseek", "claude-code", "stirrup", "opencode"):
             if setup.configs[name] is not None:
                 setup.configs[name] = dataclasses.replace(
                     setup.configs[name], sandbox_run=sandbox_run

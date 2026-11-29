@@ -115,6 +115,7 @@ class DeepSeekSession(BridgeSession):
         ("roller.patch.yml", STATE + "/roller.patch.yml", "profile patch copy"),
     )
     redact_trace = True
+    _uses_remote_native_server = True
 
     def effort(self) -> str | None:
         return deepseek_effort(

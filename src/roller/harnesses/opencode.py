@@ -14,6 +14,7 @@ from roller.harnesses.bridge import (
 from roller.harnesses.container import PROXY_ENV_NAMES as COMMON_ENV_NAMES
 from roller.models import RunRequest
 from roller.native_images import attached_images
+from roller.sandbox import SandboxRun
 from roller.thinking import normalize_thinking, resolve_thinking
 
 OPENCODE_VERSION = "1.19.6"
@@ -99,6 +100,8 @@ class OpenCodeConfig:
     keep_container_on_error: bool = False
     docker_binary: str = "docker"
     preflight_image_digest: str | None = None
+    remote_sandbox: bool = False
+    sandbox_run: SandboxRun | None = None
 
     @property
     def tool_selection(self) -> dict[str, Any]:
@@ -270,7 +273,7 @@ class OpenCodeSession(BridgeSession):
 
 
 class OpenCodeHarness(BridgeHarness):
-    """Run the pinned OpenCode CLI in an isolated task Docker container."""
+    """Run the pinned OpenCode CLI inside the task's execution environment."""
 
     name = "opencode"
     session_class = OpenCodeSession

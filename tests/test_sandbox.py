@@ -41,26 +41,32 @@ def test_failed_sandbox_start_releases_its_allocation(tmp_path: Path):
     assert not list((tmp_path / ".sandbox-resources").glob("*.json"))
 
 
+@pytest.mark.parametrize("harness", ["deepseek", "opencode"])
 def test_remote_collect_is_docker_free_and_records_environment_version(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    harness: str,
 ):
-    bench = tmp_path / "benchmark"
-    bench.mkdir()
-    workspace = bench / "workspace" / "sample" / "exec"
-    workspace.mkdir(parents=True)
-    (workspace / "fixture.bin").write_bytes(b"\x00\xff")
-    (bench / "sample.md").write_text(
-        "## Prompt\nAnswer briefly.\n\n## Workspace Path\n\nworkspace/sample\n"
-    )
+    if harness == "deepseek":
+        bench = tmp_path / "benchmark"
+        workspace = bench / "workspace" / "sample" / "exec"
+        workspace.mkdir(parents=True)
+        (workspace / "fixture.bin").write_bytes(b"\x00\xff")
+        (bench / "sample.md").write_text(
+            "## Prompt\nAnswer briefly.\n\n## Workspace Path\n\nworkspace/sample\n"
+        )
+        source = ["--bench", "wildclawbench", "--bench-root", str(bench)]
+    else:
+        tasks = tmp_path / "tasks.jsonl"
+        tasks.write_text('{"id":"sample","prompt":"Answer briefly."}\n')
+        source = ["--tasks", str(tasks)]
     output = tmp_path / "runs"
     argv = [
         "collect",
-        "--bench",
-        "wildclawbench",
-        "--bench-root",
-        str(bench),
+        *source,
         "--harness",
-        "deepseek",
+        harness,
         "--model",
         "mock-model",
         "--output",
@@ -73,8 +79,10 @@ def test_remote_collect_is_docker_free_and_records_environment_version(
         "bench-runtime",
         "--retries",
         "0",
+        "--api-key-env",
+        "ROLLER_TEST_API_KEY",
     ]
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "fixture-key")
+    monkeypatch.setenv("ROLLER_TEST_API_KEY", "fixture-key")
 
     def unexpected(*args, **kwargs):
         pytest.fail(f"unexpected preflight: {args}, {kwargs}")
@@ -98,7 +106,8 @@ def test_remote_collect_is_docker_free_and_records_environment_version(
     configuration = json.loads((output / "remote" / "info.json").read_text())[
         "configuration"
     ]
-    assert configuration["deepseek"]["sandbox_version"] == "runtime-2026"
+    assert configuration[harness]["sandbox_version"] == "runtime-2026"
+    assert "docker_image" not in configuration[harness]
 
     monkeypatch.setattr(provider, "resolve", lambda template: "different-runtime")
     monkeypatch.setattr(provider, "create", unexpected)

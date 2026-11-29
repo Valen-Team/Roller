@@ -411,6 +411,7 @@ def build_harness_setup(
     if "opencode" in selected_harnesses:
         configs["opencode"] = OpenCodeConfig(
             **bridge_options("opencode"),
+            remote_sandbox=remote,
             max_steps=args.opencode_max_steps,
             context_length=args.opencode_context_length,
             output_tokens=args.opencode_output_tokens,
@@ -678,9 +679,15 @@ def build_harness_configurations(
     opencode_config = configs["opencode"]
     if opencode_config is not None:
         harness_configurations["opencode"] = {
-            "docker_image": images["opencode"],
-            "container_user": args.container_user,
-            "network": args.network,
+            **(
+                sandbox_run.target.provenance()
+                if sandbox_run is not None
+                else {
+                    "docker_image": images["opencode"],
+                    "container_user": args.container_user,
+                    "network": args.network,
+                }
+            ),
             "api_base": api_bases["opencode"] or "https://api.openai.com/v1",
             "api_key_env": api_key_envs["opencode"],
             "reasoning_effort": args.thinking,
