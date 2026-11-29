@@ -60,6 +60,183 @@ Modules under `src/roller/` follow a strict seven-layer dependency order (each l
 6. **Traces, exports, import & Viewer**: `actf/*`, `sft*`, `compaction_*`, `xtuner_dataset`, `atif`, `hf_dataset`, `hf_redaction`, `integrity`, `importer`, `run_outputs`, `token_dataset`, `viewer/*`
 7. **Orchestration & CLI**: `collector`, `sample_lifecycle`, `conversation`, `cli/*`, `roller/__init__`
 
+## Adding a Harness
+
+A Harness adapter runs one agent for one `RunRequest` and leaves two files: the agent's native trace and an ACTF trajectory converted from it. The collector does the rest: retries, the sample directory, SFT export, resume and the run summary.
+
+Start from `src/roller/harnesses/pi.py`, the smallest built-in Harness. Like Hermes, OpenCode, DeepSeek and Stirrup it subclasses `BridgeHarness` and `BridgeSession` from `src/roller/harnesses/bridge.py`, which start the container, run the turns through a runner script, record the model traffic and collect the outputs; Pi only sets the class attributes and overrides `harness_environment`, `turn_options`, `convert_trace`, `extract_usage`, `version_fields` and `settings`. A Harness that does not fit that shape implements `Harness.run` from `src/roller/harnesses/base.py` directly, as below.
+
+1. Add the adapter module under `src/roller/harnesses/` with a frozen config dataclass, the `Harness` subclass and a `CLI_OPTIONS` tuple of `OptionSpec`s, each with a `yaml_key`.
+2. Add the converter and usage extractor in `src/roller/actf/<name>.py`.
+3. Add a `HarnessCapabilities` entry to `HARNESSES` in `src/roller/harness_registry.py`; `HARNESS_NAMES` follows from it and gives `--harness` its choices.
+4. Wire the CLI, as listed under [CLI wiring](#cli-wiring).
+5. Add `docker/<name>/Dockerfile` and its image to `scripts/prebuilt_images.py`.
+6. Test with a fake runtime or a scripted agent so the suite needs neither Docker nor a model, as `tests/test_pi.py` and the documented Harness in `tests/test_collector.py` do.
+
+### Run lifecycle
+
+For every attempt the collector builds a Harness through the factory in `src/roller/cli/collect.py` (the config and the worker slot), calls `run(request, output_dir, attempt)` and finalizes the sample from the `HarnessResult`. A result that is not `ok` is retried up to `--retries` times in the same `output_dir`, so name per-attempt files after `attempt`. An exception raised by `run` is recorded as an `error` result.
+
+| `HarnessResult` field | Contract |
+| --- | --- |
+| `status` | `ok`, `error` or `timeout`. Stop the agent at `request.timeout_seconds` and still return what it recorded |
+| `elapsed_seconds`, `error` | Wall time of the attempt, and a one-line reason with credentials redacted |
+| `trace_path` | The native trace, absolute or relative to `output_dir`. The collector copies it to `trace.jsonl`; an `ok` result without one becomes an error |
+| `trajectory_path` | The ACTF file, copied to `trace_ACTF.json`. An `ok` result without one becomes an error, unless the registry sets `allows_raw_only_actf` and `metadata["trajectory_conversion"]` says why ACTF is unavailable |
+| `usage` | The seven keys of `ZERO_USAGE` in `src/roller/usage.py`; the run summary adds them up |
+| `metadata` | Stored as the sample's `runtime`, except `output_collection` and `provenance`, which get their own keys. The collector reads `raw_trace_schema`, `settings.keep_thinking`, `settings.reasoning_effort`, `trajectory_conversion` and `capture.manifest` |
+
+A task with `output_dir` expects its files under `results/`; `collect_outputs` and `output_collection_metadata` in `src/roller/harnesses/container.py` copy and vet them for a Docker Harness, and `build_provenance` there writes the `provenance` block.
+
+### Native trace, ACTF and usage
+
+A Harness module must not import `roller.actf`, which sits in a later layer. It calls `convert_native_trace(name, ...)` and `extract_native_usage(name, ...)` from `roller.harness_registry`, which import the functions named in its registry entry when they are first used. Most converters translate native messages into the message rows `openclaw_events_to_actf` reads and let it build the steps; `src/roller/actf/hermes.py` does this with tool calls, tool results and images.
+
+| `HarnessCapabilities` field | Needed | Role |
+| --- | --- | --- |
+| `label` | yes | The name in error messages |
+| `trace_converter` | yes | `module:function` that writes ACTF from the native trace and returns it |
+| `usage_extractor` | yes | `module:function` that returns the usage totals from the native trace |
+| `capture_reader`, `capture_reader_kwargs` | with `--capture-calls` | Reads native evidence for Call capture, as `roller.bridge_capture:read_bridge_native` does for bridge Harnesses |
+| `compaction_mode` | no | How the SFT export finds context compaction in the trace; `request` by default |
+| `allows_raw_only_actf` | no | Accept an `ok` sample whose ACTF conversion is recorded as unavailable |
+| `attach_images` | no | The agent accepts `files.attach_images` on a user message |
+| `chat_completions`, `cache_trace` | no | The path `--token-ids` records under the API base, and whether a cache trace is required |
+
+The smallest complete Harness and converter:
+
+```python
+# src/roller/harnesses/myagent.py
+import subprocess
+import time
+from dataclasses import dataclass
+
+from roller.harness_registry import convert_native_trace, extract_native_usage
+from roller.harnesses.base import Harness
+from roller.models import HarnessResult
+
+
+@dataclass(frozen=True)
+class MyAgentConfig:
+    docker_image: str = "roller-myagent:1.0.0"
+    keep_thinking: bool = True
+
+
+class MyAgentHarness(Harness):
+    name = "myagent"
+
+    def __init__(self, config, worker_slot):
+        self.config, self.worker_slot = config, worker_slot
+
+    def run(self, request, output_dir, attempt):
+        started = time.monotonic()
+        trace = output_dir / "rollout" / f"myagent.attempt-{attempt}.jsonl"
+        trajectory = output_dir / "rollout" / f"actf.attempt-{attempt}.json"
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        status, error = "ok", None
+        try:
+            self.launch(request, trace)
+        except subprocess.TimeoutExpired:
+            status, error = "timeout", f"task exceeded {request.timeout_seconds}s"
+        if not trace.is_file():
+            return HarnessResult.error_result(
+                error or "no native trace", time.monotonic() - started
+            )
+        keep_thinking = self.config.keep_thinking
+        convert_native_trace(self.name, trace, trajectory, keep_thinking=keep_thinking)
+        return HarnessResult(
+            status=status,
+            error=error,
+            elapsed_seconds=time.monotonic() - started,
+            usage=extract_native_usage(self.name, trace),
+            trace_path=str(trace),
+            trajectory_path=str(trajectory),
+            metadata={
+                "raw_trace_schema": "myagent-events/v1",
+                "settings": {"keep_thinking": keep_thinking},
+            },
+        )
+
+    def launch(self, request, trace):
+        """Start the agent on request.task.prompts with request.model, stop it
+        after request.timeout_seconds, and write its journal to trace."""
+        raise NotImplementedError
+```
+
+```python
+# src/roller/actf/myagent.py
+import json
+
+from roller.actf import openclaw_events_to_actf
+from roller.storage import atomic_write_json
+from roller.usage import ZERO_USAGE
+
+
+def read_myagent_events(source):
+    lines = source.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def convert_myagent_trace(source, destination, *, keep_thinking=True):
+    rows = []
+    for event in read_myagent_events(source):
+        message = {"role": event["role"], "content": event["content"]}
+        if event["role"] == "assistant":
+            usage = event.get("usage", {})
+            message["content"] = [{"type": "text", "text": event["content"]}]
+            message["usage"] = {
+                "input": usage.get("prompt_tokens", 0),
+                "output": usage.get("completion_tokens", 0),
+            }
+            message["stopReason"] = event.get("finish_reason", "stop")
+        rows.append(
+            {"type": "message", "timestamp": event["timestamp"], "message": message}
+        )
+    trajectory = openclaw_events_to_actf(rows, keep_thinking=keep_thinking)
+    atomic_write_json(destination, trajectory)
+    return trajectory
+
+
+def extract_myagent_usage(source):
+    totals = dict(ZERO_USAGE)
+    for event in read_myagent_events(source):
+        if event["role"] == "assistant":
+            usage = event.get("usage", {})
+            totals["request_count"] += 1
+            totals["input_tokens"] += usage.get("prompt_tokens", 0)
+            totals["output_tokens"] += usage.get("completion_tokens", 0)
+    totals["total_tokens"] = totals["input_tokens"] + totals["output_tokens"]
+    return totals
+```
+
+```python
+# src/roller/harness_registry.py, in HARNESSES
+"myagent": HarnessCapabilities(
+    "My Agent",
+    trace_converter="roller.actf.myagent:convert_myagent_trace",
+    usage_extractor="roller.actf.myagent:extract_myagent_usage",
+),
+```
+
+### CLI wiring
+
+Every Harness is listed by name in these places; follow the `pi` entries:
+
+| File | What to add |
+| --- | --- |
+| `src/roller/harnesses/__init__.py` | The `CLI_OPTIONS` in `HARNESS_CLI_OPTIONS`, the model protocol in `HARNESS_API_PROTOCOL` (checked by `roller bench run`), and the classes in `__all__` |
+| `src/roller/cli/parser.py` | The help group in `_HARNESS_GROUP_LABELS`, and the `--<name>-image`, `--<name>-api-base` and `--<name>-api-key-env` overrides for mixed-Harness task files |
+| `src/roller/option_specs.py`, `src/roller/benches/run_config.py` | Those three overrides in `COLLECT_ONLY_FLAGS`, and their defaults in the run configuration namespace |
+| `src/roller/cli/harness_setup.py` | In `build_harness_setup`: the API base, the API key variable, the `ROLLER_<NAME>_IMAGE` default, the config built from the parsed options, and the reasoning effort check. In `build_harness_configurations`: the settings recorded in `info.json` and in the run lock, so `--resume` refuses to mix samples collected with different settings |
+| `src/roller/cli/collect.py` | The class in the `harness_types` factory |
+| `schemas/task.schema.json`, `schemas/bench-run.schema.json` | The name in the `harness` enums |
+
+`tests/test_bench_run_config.py` fails while a `roller collect` flag is neither mapped to a YAML key nor in `COLLECT_ONLY_FLAGS`, and `tests/test_examples.py` fails while the task schema's enum differs from `HARNESS_NAMES`.
+
+### Interactive sessions
+
+`Harness.run` is enough for a task list whose messages the Harness sends itself. Subclass `InteractiveHarness` instead when the Harness should take part in tasks with a `user_simulator`: `ConversationManager` in `src/roller/conversation.py` then opens one session for the agent and one for the simulator through `create_session`, and alternates `send` on them until the simulator stops. An `InteractiveSession` implements `start`, `send` (one user message in, a `TurnResult` with the visible reply out) and `finish`, which returns the same `HarnessResult` as `run`. `reset` is optional and starts a fresh conversation in the same workspace; bridge Harnesses that set `supports_reset` call it for a message with `new_session: true`.
+
 ## Adding a Bench adapter
 
 An adapter translates: it reads a checked-out benchmark under `--bench-root` and returns ordinary `roller.task/v1` rows, each carrying its scorer in a `bench` block. The collect path is unchanged, and the adapter never starts a container.
