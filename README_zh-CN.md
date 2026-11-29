@@ -302,7 +302,7 @@ runs/quickstart/
 
 以下三个文件仅在特定条件下生成：
 
-- `sft_segments/`：Task Agent 压缩上下文时生成。此时该 rollout 不写入 `sft.jsonl`，每段通过校验的上下文窗口单独导出为一条记录，`target_start_index` 标识首条参与训练的消息。
+- `sft_segments/`：Task Agent 压缩上下文时生成。此时该 rollout 不写入 `sft.jsonl`，每段通过校验的上下文窗口单独导出为一条记录，`target_start_index` 标识首条参与训练的消息。sample 的 `info.json` 在 `trajectory.sft_segments` 中列出这些窗口，每个窗口带有开启它的 `boundary_source`。因采集到的 prompt 不再延续上一窗口而开启的窗口（`observed_context_change`）还带有 `window_break`：`reason` 为 `tools_changed`、`message_differs`、`assistant_beyond_prefix` 或 `after_summary_request`；为 `message_differs` 时，`message_index` 和 `role` 指出第一条不一致的重放消息，`difference` 说明不一致之处（`image`、`text`、`tool_calls`、`reasoning`、`missing` 或 `other`）。Harness 以不同方式重放先前的图片时，显示为 `difference: image`。
 - `wire_trace.jsonl`：启用 `--wire-trace full` 时生成，包含 Roller 代理转发给模型 API 的全部请求体。每张图片在 sample 的 `blobs/` 目录中只存一份，这里的请求体和 `--capture-calls` 采集的 Calls 都引用它；Roller 读取时还原为原来的 data URI。
 - `conversation.json`：User Simulator task 生成，包含双方可见的对话内容。
 

@@ -539,6 +539,66 @@ def _call_arguments(call: Mapping[str, Any]) -> str:
     return arguments if isinstance(arguments, str) else ""
 
 
+def _window_break(
+    after_summary: bool,
+    previous: dict[str, Any],
+    prompt: list[dict[str, Any]],
+    tools: list[Any],
+) -> dict[str, Any]:
+    """Name the continuation condition that failed and ended the previous window.
+
+    For a replayed message that differs it gives where and in what, so a
+    Harness that replays an earlier image differently (dropped, replaced,
+    re-encoded or moved to another message) shows up in the segment metadata.
+    """
+
+    def parts(message: Mapping[str, Any], images: bool) -> list[Any]:
+        content = message.get("content")
+        blocks = (
+            [{"type": "text", "text": content}]
+            if isinstance(content, str)
+            else content or []
+        )
+        return [
+            block for block in blocks if (block.get("type") == "image_url") == images
+        ]
+
+    if after_summary:
+        return {"reason": "after_summary_request"}
+    if tools != previous["tools"]:
+        return {"reason": "tools_changed"}
+    for index, stored in enumerate(previous["messages"]):
+        if index < len(prompt) and _replayed_prefix_matches([prompt[index]], [stored]):
+            continue
+        difference = "missing"
+        if index < len(prompt):
+            replayed, stored = _without_tool_ids([prompt[index], stored])
+            if parts(replayed, True) != parts(stored, True):
+                difference = "image"
+            elif parts(replayed, False) != parts(stored, False):
+                difference = "text"
+            elif replayed.get("tool_calls") != stored.get("tool_calls"):
+                difference = "tool_calls"
+            elif replayed.get("reasoning_content") != stored.get("reasoning_content"):
+                difference = "reasoning"
+            else:
+                difference = "other"
+        return {
+            "reason": "message_differs",
+            "message_index": index,
+            "role": stored["role"],
+            "difference": difference,
+        }
+    return {
+        "reason": "assistant_beyond_prefix",
+        "message_index": next(
+            index
+            for index in range(len(previous["messages"]), len(prompt))
+            if prompt[index]["role"] == "assistant"
+        ),
+    }
+
+
 def _segment_records(
     calls: list[tuple[dict[str, Any], list[dict[str, Any]]]],
     boundaries: list[dict[str, Any]],
@@ -583,10 +643,11 @@ def _segment_records(
         previous = exported[-1][1] if exported else None
         prefix = previous["messages"] if previous else []
         summary = call["call_id"] in summaries
+        after_summary = bool(exported) and exported[-1][0]["first_call_id"] in summaries
         continuation = (
             previous is not None
             and not summary
-            and exported[-1][0]["first_call_id"] not in summaries
+            and not after_summary
             and current_native == native_index
             and tools == previous["tools"]
             and _replayed_prefix_matches(prompt[: len(prefix)], prefix)
@@ -618,6 +679,10 @@ def _segment_records(
                 "first_call_id": call["call_id"],
                 "last_call_id": call["call_id"],
             }
+            if metadata["boundary_source"] == "observed_context_change":
+                metadata["window_break"] = _window_break(
+                    after_summary, previous, prompt, tools
+                )
             record = {
                 "messages": prompt + target,
                 "tools": tools,

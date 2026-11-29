@@ -13,6 +13,7 @@ from roller.cli import main
 from roller.collector import Collector
 from roller.storage import write_jsonl
 from roller.token_dataset import TOKENS_FILE, export_run, sequences
+from roller.token_ids import TOKEN_IDS_FILE, TokenIds, TokenLog
 
 
 def call(seq, prompt, completion, finish="tool_calls", continues=None, logprobs=None):
@@ -406,6 +407,111 @@ class EmptyRunTests(unittest.TestCase):
                     self.assertIn(
                         "Exported 0 samples as 0 sequences of 0 tokens", printed
                     )
+
+
+# Token ids of a vision agent: system and task text, a tool call, its text
+# result, an image tool result, and a turn with a text and an image result.
+SYSTEM = list(range(1, 9))
+TASK = [20, 21, 22]
+TOOL_CALL = [30, 31, 32, 33]
+TEXT_RESULT = [40, 41, 42]
+IMAGE = [151652, *[151655] * 256, 151653]
+SECOND_IMAGE = [151652, *[151655] * 64, 151653]
+TWO_TOOL_CALLS = [34, 35, 36, 37, 38]
+FINAL = [50, 51, 52]
+
+
+class TokenLogExportTests(unittest.TestCase):
+    """``TokenLog.write`` as the proxy calls it, then ``export_run``."""
+
+    def export(self, turns):
+        """Record each (prompt, completion, finish) turn and export the run."""
+
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary) / "run"
+            sample = _write_sample(
+                run, "00000000_vision", {"model": "glm", "status": "ok"}
+            )
+            (run / "info.json").write_text(json.dumps({"configuration": {}}))
+            log = TokenLog(sample / TOKEN_IDS_FILE)
+            for seq, (prompt, completion, finish) in enumerate(turns, 1):
+                tokens = TokenIds({"model": "glm", "messages": []})
+                tokens.add(
+                    {
+                        "prompt_token_ids": prompt,
+                        "choices": [
+                            {
+                                "token_ids": completion,
+                                "logprobs": {
+                                    "content": [
+                                        {"logprob": -seq - i / 100}
+                                        for i in range(len(completion))
+                                    ]
+                                },
+                                "finish_reason": finish,
+                            }
+                        ],
+                    }
+                )
+                log.write(seq, tokens, complete=True)
+            export_run(run, run / "tokens")
+            (row,) = [
+                json.loads(line)
+                for line in (run / "tokens" / TOKENS_FILE).read_text().splitlines()
+            ]
+            return row["sequences"]
+
+    def assert_joined(self, sequence, turns, first_seq=1):
+        """One sequence: the last full prompt and completion, marked per turn."""
+
+        prompt, completion, _ = turns[-1]
+        self.assertEqual(sequence["token_ids"], prompt + completion)
+        generated = [0] * len(sequence["token_ids"])
+        logprobs = [None] * len(sequence["token_ids"])
+        for seq, (prompt, completion, _) in enumerate(turns, first_seq):
+            for i in range(len(completion)):
+                generated[len(prompt) + i] = 1
+                logprobs[len(prompt) + i] = -seq - i / 100
+        self.assertEqual(sequence["generated"], generated)
+        self.assertEqual(sequence["logprobs"], logprobs)
+        self.assertEqual(sequence["finish_reasons"], [finish for _, _, finish in turns])
+
+    def test_a_mixed_tool_image_conversation_exports_one_sequence(self):
+        first = SYSTEM + TASK
+        second = first + TOOL_CALL + TEXT_RESULT
+        third = second + TOOL_CALL + IMAGE
+        fourth = third + TWO_TOOL_CALLS + TEXT_RESULT + SECOND_IMAGE
+        turns = [
+            (first, TOOL_CALL, "tool_calls"),
+            (second, TOOL_CALL, "tool_calls"),
+            (third, TWO_TOOL_CALLS, "tool_calls"),
+            (fourth, FINAL, "stop"),
+        ]
+
+        (sequence,) = self.export(turns)
+
+        self.assertEqual(sequence["request_seqs"], [1, 2, 3, 4])
+        self.assert_joined(sequence, turns)
+
+    def test_an_image_moved_before_earlier_text_starts_a_new_sequence(self):
+        first = SYSTEM + TASK
+        second = first + TOOL_CALL + TEXT_RESULT
+        # The template puts the image ahead of the turns it followed.
+        third = SYSTEM + IMAGE + TASK + TOOL_CALL + TEXT_RESULT + TOOL_CALL
+        fourth = third + TWO_TOOL_CALLS + TEXT_RESULT
+        turns = [
+            (first, TOOL_CALL, "tool_calls"),
+            (second, TOOL_CALL, "tool_calls"),
+            (third, TWO_TOOL_CALLS, "tool_calls"),
+            (fourth, FINAL, "stop"),
+        ]
+
+        before, after = self.export(turns)
+
+        self.assertEqual(before["request_seqs"], [1, 2])
+        self.assertEqual(after["request_seqs"], [3, 4])
+        self.assert_joined(before, turns[:2])
+        self.assert_joined(after, turns[2:], first_seq=3)
 
 
 if __name__ == "__main__":

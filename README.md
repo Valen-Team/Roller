@@ -302,7 +302,7 @@ The following figure shows how each file is produced. Dashed paths are enabled b
 
 Three files are written only under specific conditions:
 
-- `sft_segments/`: written when the Task Agent compacts its context. The rollout is then left out of `sft.jsonl`, and each verified context window is a separate record whose `target_start_index` marks the first supervised message.
+- `sft_segments/`: written when the Task Agent compacts its context. The rollout is then left out of `sft.jsonl`, and each verified context window is a separate record whose `target_start_index` marks the first supervised message. The sample's `info.json` lists the windows under `trajectory.sft_segments`, each with the `boundary_source` that started it. A window started because the captured prompt stopped continuing the previous one (`observed_context_change`) also carries `window_break`: `reason` is `tools_changed`, `message_differs`, `assistant_beyond_prefix` or `after_summary_request`, and for `message_differs` `message_index` and `role` name the first replayed message that differs and `difference` says where it differs (`image`, `text`, `tool_calls`, `reasoning`, `missing` or `other`). A Harness that replays an earlier image differently shows up as `difference: image`.
 - `wire_trace.jsonl`: written with `--wire-trace full`. It contains every request body that Roller's proxy forwarded to the model API. Each image is stored once in the sample's `blobs/` directory and referenced from the request bodies, here and in the captured Calls of `--capture-calls`; Roller restores the original data URIs when it reads them.
 - `conversation.json`: written for User Simulator tasks. It contains the dialogue visible to both participants.
 

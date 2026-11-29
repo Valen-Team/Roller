@@ -15,6 +15,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 ### Changed
 
 - Compaction SFT conversion errors now name the Call (ID, request sequence, protocol) and the ACTF main step that failed to align, and say why the Call's output did not match.
+- An SFT window that starts because the captured prompt stopped continuing the previous window (`boundary_source: observed_context_change`) records why in `window_break` in the sample's `trajectory.sft_segments`: the tool list changed, a replayed message differs (with its index, role, and whether its image parts, text, tool calls or reasoning differ), the new prompt holds an assistant message beyond the previous window, or the previous window was a summary request.
 
 ### Fixed
 

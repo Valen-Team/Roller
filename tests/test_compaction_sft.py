@@ -1569,6 +1569,7 @@ def test_tool_schema_change_starts_a_new_window(tmp_path: Path) -> None:
     segments = build_compaction_segments(tmp_path, "hermes", manifest)
     assert len(segments) == 2
     assert segments[1][0]["boundary_source"] == "observed_context_change"
+    assert segments[1][0]["window_break"] == {"reason": "tools_changed"}
     assert segments[1][1]["tools"] == after["tools"]
 
 
@@ -2226,6 +2227,12 @@ def test_native_window_splits_when_thinking_is_not_replayed(tmp_path: Path) -> N
         "native_boundary",
         "observed_context_change",
     ]
+    assert segments[2][0]["window_break"] == {
+        "reason": "message_differs",
+        "message_index": 2,
+        "role": "assistant",
+        "difference": "reasoning",
+    }
     assert segments[2][1]["messages"][-1]["content"] == "DONE"
 
 
@@ -2863,3 +2870,123 @@ def test_a_native_context_change_names_the_unusable_root_call(
     with pytest.raises(SFTConversionError, match="lacks usable root Calls") as error:
         build_compaction_segments(tmp_path, "openclaw", manifest)
     assert "no usable root Call among 2 captured Calls" in str(error.value)
+
+
+def _replayed_tool_image_windows(tmp_path: Path, replayed_tool: dict) -> list:
+    """A Hermes run whose third request replays the image tool result as given."""
+    _write(tmp_path / "trace.jsonl", [{"type": "session"}])
+    read = {
+        "id": "read-1",
+        "type": "function",
+        "function": {"name": "read", "arguments": '{"path": "chart.png"}'},
+    }
+    _actf(
+        tmp_path,
+        {
+            "content": "",
+            "tool_calls": [{"name": "read", "arguments": {"path": "chart.png"}}],
+        },
+        "a bar chart",
+        "done",
+    )
+    tool = {
+        "type": "function",
+        "function": {"name": "read", "parameters": {"type": "object"}},
+    }
+    task = [{"role": "system", "content": "s"}, {"role": "user", "content": "look"}]
+    history = [
+        *task,
+        {"role": "assistant", "content": "", "tool_calls": [read]},
+        {
+            "role": "tool",
+            "tool_call_id": "read-1",
+            "content": [{"type": "text", "text": "chart.png"}, IMAGE_PART],
+        },
+    ]
+    replayed = [*history[:3], replayed_tool]
+
+    def output(message: dict) -> dict:
+        return {"choices": [{"message": {"role": "assistant", **message}}]}
+
+    manifest = _capture(
+        tmp_path,
+        "root",
+        [
+            _call(
+                1,
+                "root",
+                "openai-chat-completions",
+                {"messages": task, "tools": [tool]},
+                output({"content": "", "tool_calls": [read]}),
+            ),
+            _call(
+                2,
+                "root",
+                "openai-chat-completions",
+                {"messages": history, "tools": [tool]},
+                output({"content": "a bar chart"}),
+            ),
+            _call(
+                3,
+                "root",
+                "openai-chat-completions",
+                {
+                    "messages": [
+                        *replayed,
+                        {"role": "assistant", "content": "a bar chart"},
+                        {"role": "user", "content": "finish"},
+                    ],
+                    "tools": [tool],
+                },
+                output({"content": "done"}),
+            ),
+        ],
+    )
+    return build_compaction_segments(tmp_path, "hermes", manifest)
+
+
+def test_a_replayed_image_that_differs_is_named_in_the_window_break(
+    tmp_path: Path,
+) -> None:
+    segments = _replayed_tool_image_windows(
+        tmp_path,
+        {
+            "role": "tool",
+            "tool_call_id": "read-1",
+            "content": [
+                {"type": "text", "text": "chart.png"},
+                {"type": "text", "text": "[image]"},
+            ],
+        },
+    )
+    assert [meta["boundary_source"] for meta, _ in segments] == [
+        "initial",
+        "observed_context_change",
+    ]
+    assert segments[0][0]["last_call_id"] == "call-2"
+    assert "window_break" not in segments[0][0]
+    assert segments[1][0]["window_break"] == {
+        "reason": "message_differs",
+        "message_index": 3,
+        "role": "tool",
+        "difference": "image",
+    }
+
+
+def test_replayed_text_that_differs_is_named_in_the_window_break(
+    tmp_path: Path,
+) -> None:
+    segments = _replayed_tool_image_windows(
+        tmp_path,
+        {
+            "role": "tool",
+            "tool_call_id": "read-1",
+            "content": [{"type": "text", "text": "/work/chart.png"}, IMAGE_PART],
+        },
+    )
+    assert segments[1][0]["window_break"] == {
+        "reason": "message_differs",
+        "message_index": 3,
+        "role": "tool",
+        "difference": "text",
+    }
