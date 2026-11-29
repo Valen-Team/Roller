@@ -30,7 +30,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/hero-zh-dark.svg">
-    <img src="assets/diagrams/hero-zh-light.svg" alt="Roller 的四种用法。训练数据：roller export --format sft 导出保留 reasoning、图片和上下文压缩分段的 SFT 记录。Benchmark 评测：roller collect --bench 用 8 种 Harness 运行 7 个 Benchmark 并完成各 sample 评分。本机会话：roller import 把本机的 Claude Code 和 Codex 会话导入成一次 run。数据集：roller export --format hf 导出脱敏后的 Hugging Face 数据集目录。四种用法写的是同一个运行目录，用 roller view 打开。" width="100%">
+    <img src="assets/diagrams/hero-zh-light.svg" alt="Roller 的四种用法。训练数据：roller export --format sft 导出保留 reasoning、图片和上下文压缩分段的 SFT 记录。Benchmark 评测：roller collect --bench 用 8 种 Harness 运行 7 个 Benchmark 并完成各 sample 评分。本机会话：roller import 把本机的 Claude Code、Codex、OpenCode 和 Pi 会话导入成一次 run。数据集：roller export --format hf 导出脱敏后的 Hugging Face 数据集目录。四种用法写的是同一个运行目录，用 roller view 打开。" width="100%">
   </picture>
 </p>
 
