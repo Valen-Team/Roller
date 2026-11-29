@@ -8,12 +8,16 @@ without OpenCode, Docker, a model endpoint, or credentials.
 
 ## Generate the database
 
-From the Roller repository root, install Roller in a virtual environment.
+Install Roller 0.8.0 or later from PyPI in a virtual environment. The
+generator script lives in the Roller repository, so clone it as well and run
+the commands below from its root:
 
 ```bash
+git clone https://github.com/Valen-Team/Roller.git
+cd Roller
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install roller-agent
 ```
 
 Create a scratch directory and generate its `opencode.db`.

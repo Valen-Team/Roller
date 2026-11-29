@@ -10,8 +10,8 @@ OpenClaw, Codex, Claude Code, DeepSeek Harness and OpenCode collections, for
 
 ## Setup
 
-Use a Git checkout for the options in this example. Install with `pip install -e .`
-from the root of the checkout. Follow the [upstream setup](https://github.com/InternLM/WildClawBench#download-task-data)
+Run this example from a Roller Git checkout, which holds its scripts, and
+install Roller from PyPI with `python -m pip install roller-agent`. Follow the [upstream setup](https://github.com/InternLM/WildClawBench#download-task-data)
 to prepare the benchmark checkout and its `workspace/` task assets.
 Start Docker for local execution, or follow the E2B template setup for DeepSeek.
 Run the commands below from `examples/cookbook/wildclawbench-open-models`.
@@ -56,7 +56,7 @@ the same CLI version installed before the tasks started. See the
 Set `TASK_IDS_FILE`, `RUNS_PER_TASK`, and `PARALLEL` for a small trial.
 
 If your Messages gateway rejects PDF `document` blocks, install the optional PDF
-dependencies with `pip install -e '.[pdf]'` from the Roller checkout, on Python
+dependencies with `python -m pip install 'roller-agent[pdf]'`, on Python
 3.11 or later, and run
 `./collect-claude-code.sh --claude-pdf-as-images`. Roller forwards extracted
 text and a PNG for each page. The wire trace records what the endpoint receives.
