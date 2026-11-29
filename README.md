@@ -76,7 +76,7 @@ roller collect --bench wildclawbench --bench-root ~/WildClawBench \
 
 ### 3. Import the sessions you already have
 
-`roller import` turns the Claude Code and Codex sessions on this machine into a run, one sample per session. No Docker, model endpoint or task list is needed.
+`roller import` turns local Claude Code, Codex, OpenCode, and Pi sessions into a run, one sample per session. No Docker, model endpoint or task list is needed.
 
 ```bash
 roller import --dry-run                             # list the sessions by project
@@ -85,6 +85,8 @@ roller view runs/my-sessions
 ```
 
 Roller reads `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, including compressed Codex sessions. `--harness`, `--since` and `--project` narrow the selection, and running the command again imports the new and changed sessions.
+
+For Pi v1.6.1, run `roller import --harness pi` to read v3 JSONL sessions from `~/.pi/agent/sessions`, or pass a file or directory. The Viewer shows the branch Pi reopens from disk, and the original JSONL is preserved unchanged. Imported Pi sessions do not produce SFT records.
 
 [Session import guide →](https://valen-team.github.io/roller/traces/import/)
 
@@ -222,7 +224,7 @@ A Harness is the agent runtime inside the container. It starts the agent, provid
 | Hermes | Yes | — | Yes | Yes | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
 | OpenCode | Yes | — | Yes | Yes | — | `ghcr.io/valen-team/roller-opencode:1.19.6` |
 | DeepSeek Harness | Yes | WildClawBench only (`e2b` / `roller.sandbox_providers`) | Yes | Yes | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
-| Pi Agent | Yes | — | Yes | Yes | — | `ghcr.io/valen-team/roller-pi:1.6.1` |
+| Pi Agent | Yes | — | Yes | Yes | Yes (`~/.pi/agent/sessions`) | `ghcr.io/valen-team/roller-pi:1.6.1` |
 | Stirrup | Yes | Yes (`roller.sandbox_providers`) | — | Yes | — | Base image (`python:3.13-slim`) |
 
 OpenClaw reads model definitions from `--model-config`. The other seven Harnesses use `--api-base` and `--api-key-env`; in runs that combine several Harnesses, each takes its own prefixed pair, for example `--hermes-api-base` and `--hermes-api-key-env`. Every Harness except Stirrup can serve as the Task Agent or as the [User Simulator](https://valen-team.github.io/roller/tasks/user-simulator/), a second model that plays the user and writes the next turn.

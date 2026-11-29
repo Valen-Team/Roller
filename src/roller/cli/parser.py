@@ -147,7 +147,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     importer = subparsers.add_parser(
         "import",
-        help="import the local sessions of Claude Code, Codex, and OpenCode as a Roller run",
+        help="import local Claude Code, Codex, OpenCode, and Pi sessions as a Roller run",
     )
     importer.add_argument(
         "paths",
@@ -155,7 +155,7 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help=(
             "session files or directories to import (default: the session "
-            "directories of Claude Code, Codex, and OpenCode)"
+            "directories of Claude Code, Codex, OpenCode, and Pi)"
         ),
     )
     importer.add_argument(

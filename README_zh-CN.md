@@ -76,7 +76,7 @@ roller collect --bench wildclawbench --bench-root ~/WildClawBench \
 
 ### 3. 导入本机已有的会话
 
-`roller import` 把本机的 Claude Code 和 Codex 会话导入成一次 run，每个会话生成一个 sample。不需要 Docker、模型服务和任务列表。
+`roller import` 把本机的 Claude Code、Codex、OpenCode 和 Pi 会话导入成一次 run，每个会话生成一个 sample。不需要 Docker、模型服务和任务列表。
 
 ```bash
 roller import --dry-run                             # 按项目列出会话
@@ -85,6 +85,8 @@ roller view runs/my-sessions
 ```
 
 Roller 读取 `~/.claude/projects`、`~/.codex/sessions` 和 `~/.codex/archived_sessions`，包括压缩的 Codex 会话。`--harness`、`--since`、`--project` 用于筛选，再次运行会导入新增和有变化的会话。
+
+对于 Pi v1.6.1，运行 `roller import --harness pi` 可读取 `~/.pi/agent/sessions` 下的 v3 JSONL 会话，也可显式指定文件或目录。Viewer 展示 Pi 从磁盘重开时选中的分支，原始 JSONL 不作改动。导入的 Pi 会话暂不生成 SFT 记录。
 
 [会话导入指南 →](https://valen-team.github.io/zh-Hans/roller/traces/import/)
 
@@ -222,7 +224,7 @@ Harness 是容器内的 Agent 运行时，负责启动 Agent、提供工具并�
 | Hermes | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
 | OpenCode | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-opencode:1.19.6` |
 | DeepSeek Harness | 支持 | 仅 WildClawBench（`e2b` / `roller.sandbox_providers`） | 支持 | 支持 | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
-| Pi Agent | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-pi:1.6.1` |
+| Pi Agent | 支持 | — | 支持 | 支持 | 支持（`~/.pi/agent/sessions`） | `ghcr.io/valen-team/roller-pi:1.6.1` |
 | Stirrup | 支持 | 支持（`roller.sandbox_providers`） | — | 支持 | — | 基础镜像（`python:3.13-slim`） |
 
 OpenClaw 通过 `--model-config` 读取模型定义，其余七种 Harness 使用 `--api-base` 与 `--api-key-env`；同一次运行组合多种 Harness 时，各 Harness 使用带前缀的参数，例如 `--hermes-api-base` 与 `--hermes-api-key-env`。除 Stirrup 外，所有 Harness 均可作为 Task Agent 或 [User Simulator](https://valen-team.github.io/zh-Hans/roller/tasks/user-simulator/)，后者由另一个模型扮演用户并生成下一条用户消息。

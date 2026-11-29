@@ -1,4 +1,4 @@
-"""Import the local sessions of Claude Code, Codex, and OpenCode as a Roller run.
+"""Import local Claude Code, Codex, OpenCode, and Pi sessions as a Roller run.
 
 Each session becomes one sample: its native session as ``trace.jsonl``, the
 ACTF trajectory and, when one can be made, the SFT record, so ``roller view``
@@ -32,6 +32,13 @@ from roller.actf.opencode import (
     extract_opencode_usage,
     read_opencode_events,
 )
+from roller.actf.pi_session import (
+    PiSession,
+    convert_pi_session_trace,
+    is_pi_session_header,
+    pi_session_usage,
+    read_pi_session,
+)
 from roller.compaction_sft import has_main_compaction
 from roller.opencode_capture import native_messages
 from roller.run_outputs import write_run_dataset, write_run_info
@@ -42,11 +49,13 @@ from roller.usage import extract_claude_code_usage, extract_codex_usage
 CLAUDE_CODE = "claude-code"
 CODEX = "codex"
 OPENCODE = "opencode"
-HARNESSES = (CLAUDE_CODE, CODEX, OPENCODE)
+PI = "pi"
+HARNESSES = (CLAUDE_CODE, CODEX, OPENCODE, PI)
 RAW_SCHEMAS = {
     CLAUDE_CODE: "claude-code-session-jsonl",
     CODEX: "codex-session-jsonl",
     OPENCODE: "opencode-session-jsonl",
+    PI: "pi-session-jsonl",
 }
 STAGING_DIR = ".import"
 TITLE_LENGTH = 120
@@ -89,6 +98,10 @@ class Session:
     source_kind: str = "file"
     digest: str | None = None
 
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.harness, self.session_id
+
 
 @dataclass
 class Summary:
@@ -120,6 +133,7 @@ def default_roots(harness: str | None) -> list[Path]:
         CLAUDE_CODE: [claude / "projects"],
         CODEX: [codex / "sessions", codex / "archived_sessions"],
         OPENCODE: [opencode],
+        PI: [Path.home() / ".pi" / "agent" / "sessions"],
     }
     return [
         root
@@ -159,6 +173,33 @@ def _opencode_iso(ms: Any) -> str:
             timespec="seconds"
         )
     return ""
+
+
+def _probe_pi(path: Path, *, pi_only: bool) -> Session | None:
+    if path.name.endswith(".zst"):
+        return None
+    with path.open("rb") as stream:
+        try:
+            header = json.loads(stream.readline().decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            header = None
+    if not is_pi_session_header(header):
+        # A Pi-only scan can report broken headers per file. In a mixed scan
+        # there is no reliable harness identity without a recognizable header.
+        if not pi_only or isinstance(header, dict):
+            return None
+        header = {}
+    stat = path.stat()
+    session_id, timestamp = header.get("id"), header.get("timestamp")
+    return Session(
+        PI,
+        path,
+        session_id if isinstance(session_id, str) and session_id else path.name,
+        timestamp if isinstance(timestamp, str) else "",
+        _project(header.get("cwd")),
+        stat.st_size,
+        stat.st_mtime,
+    )
 
 
 def _probe(path: Path) -> Session | str | None:
@@ -503,27 +544,28 @@ def discover(
     storage_dirs: list[Path] = []
     for root in paths:
         if root.is_file():
-            if root.name == "opencode.db":
+            if root.name == "opencode.db" and harness != PI:
                 db_paths.append(root)
             else:
                 files.append(root)
         elif root.is_dir():
-            if (root / "opencode.db").is_file():
-                db_paths.append(root / "opencode.db")
-            if (root / "storage" / "session").is_dir():
-                storage_dirs.append(root / "storage")
-            elif root.name == "storage" and (root / "session").is_dir():
-                storage_dirs.append(root)
+            if harness != PI:
+                if (root / "opencode.db").is_file():
+                    db_paths.append(root / "opencode.db")
+                if (root / "storage" / "session").is_dir():
+                    storage_dirs.append(root / "storage")
+                elif root.name == "storage" and (root / "session").is_dir():
+                    storage_dirs.append(root)
             files += sorted(
                 path
                 for path in root.rglob("*")
-                if path.name.endswith((".jsonl", ".jsonl.zst"))
+                if path.name.endswith((".jsonl", ".jsonl.zst")) and path.is_file()
             )
     subagents = 0
     chosen: dict[tuple[str, str], Session] = {}
 
     def consider(session: Session) -> None:
-        key = (session.harness, session.session_id)
+        key = session.key
         # A live session over its compressed or archived copy; the longest
         # file of a Claude Code session that was continued in another project.
         rank = (
@@ -552,6 +594,12 @@ def discover(
             consider(session)
 
     for path in files:
+        pi = _probe_pi(path, pi_only=harness == PI)
+        if pi is not None:
+            consider(pi)
+            continue
+        if harness == PI:
+            continue
         if "subagents" in path.parts or path.name.startswith("agent-"):
             subagents += 1
             continue
@@ -741,6 +789,40 @@ def _metadata(session: Session, trace: Path) -> dict[str, Any]:
     }
 
 
+def _pi_metadata(session: PiSession) -> dict[str, Any]:
+    models: Counter[str] = Counter()
+    title = ""
+    for message in session.messages():
+        if message["role"] == "assistant":
+            model = message.get("model")
+            if isinstance(model, str) and model:
+                models[model] += 1
+        elif message["role"] == "user" and not title:
+            content = message["content"]
+            if isinstance(content, list):
+                content = " ".join(
+                    part["text"]
+                    for part in content
+                    if part.get("type") == "text" and isinstance(part.get("text"), str)
+                )
+            title = _title_text(content)
+    for entry in reversed(session.branch):
+        if entry["type"] == "session_info" and isinstance(entry.get("name"), str):
+            title = _title_text(entry["name"]) or title
+            break
+    return {
+        "model": models.most_common(1)[0][0] if models else "unknown",
+        "models": sorted(models),
+        "title": title or None,
+        "cwd": session.header["cwd"],
+        "cli_version": None,
+        "git": {"branch": None, "commit": None, "remote": None},
+        "parent_session_id": None,
+        "identity": [],
+        "tools_source": "missing",
+    }
+
+
 def _iso(value: str) -> str | None:
     if not value:
         return None
@@ -754,9 +836,14 @@ def _iso(value: str) -> str | None:
 def import_session(
     session: Session, index: int, run_dir: Path, previous: Path | None
 ) -> dict[str, Any] | None:
-    """Write one session as a sample; ``None`` when it has no step."""
+    """Write a session sample, or return ``None`` for an ignored empty trace."""
 
-    staging = run_dir / STAGING_DIR / safe_component(session.session_id)
+    staging = (
+        run_dir
+        / STAGING_DIR
+        / safe_component(session.harness)
+        / safe_component(session.session_id)
+    )
     if staging.exists():
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
@@ -779,7 +866,11 @@ def import_session(
                 else source,
                 target,
             )
-    if session.harness == OPENCODE:
+    pi_session = None
+    if session.harness == PI:
+        pi_session = read_pi_session(trace, session_id=session.session_id)
+        trajectory = convert_pi_session_trace(pi_session, staging / "trace_ACTF.json")
+    elif session.harness == OPENCODE:
         trajectory = convert_opencode_trace(
             trace,
             staging / "trace_ACTF.json",
@@ -791,13 +882,15 @@ def import_session(
             CODEX: convert_codex_trace,
         }[session.harness]
         trajectory = convert(trace, staging / "trace_ACTF.json")
-    if not trajectory["steps"]:
+    if not trajectory["steps"] and pi_session is None:
         shutil.rmtree(staging)
         return None
-    metadata = _metadata(session, trace)
+    metadata = _pi_metadata(pi_session) if pi_session else _metadata(session, trace)
     runtime: dict[str, Any] = {}
     sft = staging / "trace_SFT.json"
     try:
+        if pi_session:
+            raise SFTConversionError(trajectory["sft_unavailable_reason"])
         if has_main_compaction(trace, session.harness):
             raise SFTConversionError("context reset SFT requires captured Calls")
         write_sft(sft, trajectory)
@@ -808,12 +901,15 @@ def import_session(
             "error": str(exc),
         }
     started, finished = _iso(trajectory["started_at"]), _iso(trajectory["finished_at"])
-    usage_extractor = {
-        CLAUDE_CODE: extract_claude_code_usage,
-        CODEX: extract_codex_usage,
-        OPENCODE: extract_opencode_usage,
-    }[session.harness]
-    usage = usage_extractor(trace)
+    if pi_session:
+        usage = pi_session_usage(pi_session)
+    else:
+        usage_extractor = {
+            CLAUDE_CODE: extract_claude_code_usage,
+            CODEX: extract_codex_usage,
+            OPENCODE: extract_opencode_usage,
+        }[session.harness]
+        usage = usage_extractor(trace)
     model = metadata["model"]
     result = {
         "schema_version": "roller.sample/v1",
@@ -897,11 +993,11 @@ def import_session(
     return result
 
 
-def _existing(run_dir: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
+def _existing(run_dir: Path) -> dict[tuple[str, str], tuple[Path, dict[str, Any]]]:
     samples = {}
     for path in run_dir.glob("samples/*/*/info.json"):
         info = json.loads(path.read_text(encoding="utf-8"))
-        samples[info["task_id"]] = (path.parent, info)
+        samples[info["harness"], info["task_id"]] = (path.parent, info)
     return samples
 
 
@@ -917,7 +1013,7 @@ def import_sessions(
     )
     jobs: list[tuple[Session, int, Path | None]] = []
     for session in sessions:
-        previous = existing.get(session.session_id)
+        previous = existing.get(session.key)
         if previous is None:
             jobs.append((session, next_index, None))
             next_index += 1
