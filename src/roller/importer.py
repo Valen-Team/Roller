@@ -826,6 +826,7 @@ def _pi_metadata(session: PiSession) -> dict[str, Any]:
 def _iso(value: str) -> str | None:
     if not value:
         return None
+    value = f"{value[:-1]}+00:00" if value.endswith("Z") else value
     return (
         datetime.fromisoformat(value)
         .replace(tzinfo=timezone.utc)
