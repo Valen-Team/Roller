@@ -451,6 +451,9 @@ ruff format --check
     <td align="center">
       <a href="https://github.com/WEIXILIN0307"><img src="https://github.com/WEIXILIN0307.png?size=128" width="64" height="64" alt="WEIXILIN0307"><br><sub><b>WEIXILIN0307</b></sub></a>
     </td>
+    <td align="center">
+      <a href="https://github.com/0xjoma"><img src="https://github.com/0xjoma.png?size=128" width="64" height="64" alt="0xjoma"><br><sub><b>0xjoma</b></sub></a>
+    </td>
   </tr>
 </table>
 
