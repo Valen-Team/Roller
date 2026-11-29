@@ -2,18 +2,28 @@ from __future__ import annotations
 
 import base64
 import json
+import subprocess
 import tempfile
 import threading
 import time
 import unittest
+from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import patch
 
-from roller.actf import convert_openclaw_trace
+from roller.actf import convert_openclaw_trace, openclaw_events_to_actf
 from roller.collector import CollectionConfig, Collector
+from roller.harness_registry import (
+    HARNESSES,
+    HarnessCapabilities,
+    convert_native_trace,
+    extract_native_usage,
+)
 from roller.harnesses.base import Harness
 from roller.models import HarnessResult, RunRequest, Task, TaskBundle
 from roller.sft import SFTConversionError
+from roller.storage import atomic_write_json
+from roller.usage import ZERO_USAGE
 
 
 class FakeHarness(Harness):
@@ -1364,6 +1374,182 @@ class RetryBackoffTests(unittest.TestCase):
             with self.subTest(backoff=backoff):
                 with self.assertRaises(ValueError):
                     CollectionConfig(run_dir=Path("run"), retry_backoff=backoff)
+
+
+# The Harness, converter and registry entry in CONTRIBUTING.md, kept next to
+# the test that runs them.
+
+
+@dataclass(frozen=True)
+class MyAgentConfig:
+    docker_image: str = "roller-myagent:1.0.0"
+    keep_thinking: bool = True
+
+
+class MyAgentHarness(Harness):
+    name = "myagent"
+
+    def __init__(self, config, worker_slot):
+        self.config, self.worker_slot = config, worker_slot
+
+    def run(self, request, output_dir, attempt):
+        started = time.monotonic()
+        trace = output_dir / "rollout" / f"myagent.attempt-{attempt}.jsonl"
+        trajectory = output_dir / "rollout" / f"actf.attempt-{attempt}.json"
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        status, error = "ok", None
+        try:
+            self.launch(request, trace)
+        except subprocess.TimeoutExpired:
+            status, error = "timeout", f"task exceeded {request.timeout_seconds}s"
+        if not trace.is_file():
+            return HarnessResult.error_result(
+                error or "no native trace", time.monotonic() - started
+            )
+        keep_thinking = self.config.keep_thinking
+        convert_native_trace(self.name, trace, trajectory, keep_thinking=keep_thinking)
+        return HarnessResult(
+            status=status,
+            error=error,
+            elapsed_seconds=time.monotonic() - started,
+            usage=extract_native_usage(self.name, trace),
+            trace_path=str(trace),
+            trajectory_path=str(trajectory),
+            metadata={
+                "raw_trace_schema": "myagent-events/v1",
+                "settings": {"keep_thinking": keep_thinking},
+            },
+        )
+
+    def launch(self, request, trace):
+        """Start the agent on request.task.prompts with request.model, stop it
+        after request.timeout_seconds, and write its journal to trace."""
+        raise NotImplementedError
+
+
+def read_myagent_events(source):
+    lines = source.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def convert_myagent_trace(source, destination, *, keep_thinking=True):
+    rows = []
+    for event in read_myagent_events(source):
+        message = {"role": event["role"], "content": event["content"]}
+        if event["role"] == "assistant":
+            usage = event.get("usage", {})
+            message["content"] = [{"type": "text", "text": event["content"]}]
+            message["usage"] = {
+                "input": usage.get("prompt_tokens", 0),
+                "output": usage.get("completion_tokens", 0),
+            }
+            message["stopReason"] = event.get("finish_reason", "stop")
+        rows.append(
+            {"type": "message", "timestamp": event["timestamp"], "message": message}
+        )
+    trajectory = openclaw_events_to_actf(rows, keep_thinking=keep_thinking)
+    atomic_write_json(destination, trajectory)
+    return trajectory
+
+
+def extract_myagent_usage(source):
+    totals = dict(ZERO_USAGE)
+    for event in read_myagent_events(source):
+        if event["role"] == "assistant":
+            usage = event.get("usage", {})
+            totals["request_count"] += 1
+            totals["input_tokens"] += usage.get("prompt_tokens", 0)
+            totals["output_tokens"] += usage.get("completion_tokens", 0)
+    totals["total_tokens"] = totals["input_tokens"] + totals["output_tokens"]
+    return totals
+
+
+MYAGENT = HarnessCapabilities(
+    "My Agent",
+    trace_converter=f"{__name__}:convert_myagent_trace",
+    usage_extractor=f"{__name__}:extract_myagent_usage",
+)
+
+
+class ScriptedAgent(MyAgentHarness):
+    """Stands in for the agent process: answers each prompt from a script."""
+
+    def launch(self, request, trace):
+        events = []
+        for turn, prompt in enumerate(request.task.prompts):
+            events.append({"role": "user", "content": prompt, "timestamp": 1000 + turn})
+            if request.task.id == "slow" and turn:
+                trace.write_text(
+                    "".join(json.dumps(event) + "\n" for event in events),
+                    encoding="utf-8",
+                )
+                raise subprocess.TimeoutExpired("myagent", request.timeout_seconds)
+            events.append(
+                {
+                    "role": "assistant",
+                    "content": f"answer {turn}",
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+                    "timestamp": 1000 + turn,
+                }
+            )
+        trace.write_text(
+            "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8"
+        )
+
+
+class ContributorHarnessTests(unittest.TestCase):
+    def test_documented_harness_produces_a_complete_sample(self) -> None:
+        requests = [
+            RunRequest(
+                index=index,
+                task=Task(id=task_id, prompts=("first", "second"), source_index=index),
+                model="provider/model",
+                timeout_seconds=30,
+            )
+            for index, task_id in enumerate(("done", "slow"))
+        ]
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(HARNESSES, {"myagent": MYAGENT}),
+        ):
+            run_dir = Path(temporary)
+            done, slow = Collector(
+                CollectionConfig(run_dir=run_dir),
+                lambda slot: ScriptedAgent(MyAgentConfig(), slot),
+            ).collect(requests)
+
+            self.assertEqual(done["status"], "ok")
+            self.assertEqual(done["harness"], "myagent")
+            self.assertEqual(done["trajectory"]["raw_schema"], "myagent-events/v1")
+            self.assertEqual(
+                done["usage"],
+                {**ZERO_USAGE, "input_tokens": 20, "output_tokens": 4}
+                | {"total_tokens": 24, "request_count": 2},
+            )
+            sample = next(run_dir.glob("samples/*/00000000_done"))
+            self.assertEqual(
+                {path.name for path in sample.iterdir()},
+                {"trace.jsonl", "trace_ACTF.json", "trace_SFT.json", "info.json"},
+            )
+            sft = json.loads((sample / "trace_SFT.json").read_text())
+            self.assertEqual(
+                [(m["role"], m["content"]) for m in sft["messages"][1:]],
+                [
+                    ("user", "first"),
+                    ("assistant", "answer 0"),
+                    ("user", "second"),
+                    ("assistant", "answer 1"),
+                ],
+            )
+
+            # A timeout keeps its partial trace and has no training export.
+            self.assertEqual(slow["status"], "timeout")
+            self.assertEqual(slow["usage"]["request_count"], 1)
+            self.assertEqual(slow["trajectory"]["actf"], "trace_ACTF.json")
+            self.assertIsNone(slow["trajectory"]["sft"])
+            summary = json.loads((run_dir / "info.json").read_text())["summary"]
+            self.assertEqual(summary["ok"], 1)
+            self.assertEqual(summary["usage"]["total_tokens"], 36)
 
 
 if __name__ == "__main__":
