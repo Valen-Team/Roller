@@ -333,6 +333,7 @@ def build_harness_setup(
             keep_container_on_error=args.keep_container_on_error,
             docker_binary=args.docker_binary,
             config_set=tuple(args.codex_config_set),
+            remote_sandbox=remote,
         )
         _validate_thinking_requests(
             requests,
@@ -571,13 +572,19 @@ def build_harness_configurations(
     if codex_config is not None:
         codex_api_base = api_bases["codex"]
         harness_configurations["codex"] = {
-            "docker_image": images["codex"],
-            "container_user": args.container_user,
+            **(
+                sandbox_run.target.provenance()
+                if sandbox_run is not None
+                else {
+                    "docker_image": images["codex"],
+                    "container_user": args.container_user,
+                    "network": args.network,
+                }
+            ),
             "config_path": (
                 str(setup.codex_config_path) if setup.codex_config_path else None
             ),
             "config_sha256": setup.codex_config_digest,
-            "network": args.network,
             "api_base": redact_api_base(codex_api_base) if codex_api_base else None,
             "api_key_env": api_key_envs["codex"],
             "reasoning_effort": args.thinking,

@@ -13,6 +13,7 @@ from roller.harnesses.config_overrides import (
     validate_config_assignments,
 )
 from roller.harnesses.container import PROXY_ENV_NAMES
+from roller.sandbox import SandboxRun
 from roller.thinking import normalize_thinking
 from roller.wire_trace import RESPONSES_IMAGE_DETAILS
 
@@ -108,6 +109,8 @@ class CodexConfig:
     # Serve the Responses calls from the endpoint's Chat Completions API.
     chat_completions: bool = False
     token_ids: bool = False
+    remote_sandbox: bool = False
+    sandbox_run: SandboxRun | None = None
 
     def __post_init__(self) -> None:
         managed = ROLLER_MANAGED_CODEX_CONFIG
@@ -163,9 +166,10 @@ class CodexConfig:
             )
         if self.web_search not in {"disabled", "cached", "live"}:
             raise ValueError("Codex web search must be disabled|cached|live")
+        remote = self.remote_sandbox or self.sandbox_run is not None
         if self.capture_calls and (
             not self.api_base
-            or self.network != "host"
+            or (not remote and self.network != "host")
             or self.supports_websockets
             or self.wire_trace_mode == "off"
         ):
@@ -194,7 +198,7 @@ class CodexConfig:
                 )
             if (
                 not self.api_base
-                or self.network != "host"
+                or (not remote and self.network != "host")
                 or self.supports_websockets
                 or self.wire_trace_mode == "off"
             ):
@@ -206,7 +210,8 @@ class CodexConfig:
         if self.wire_trace_mode == "full" and self.supports_websockets:
             raise ValueError("Codex tool capture requires --no-codex-websockets")
         if (
-            self.wire_trace_mode != "off"
+            not remote
+            and self.wire_trace_mode != "off"
             and self.api_base
             and not self.supports_websockets
             and self.network != "host"

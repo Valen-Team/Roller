@@ -9,6 +9,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 - OpenCode task lists can run in a remote sandbox with `--sandbox-provider NAME --sandbox-template NAME`. The pinned CLI runs in the sandbox, and Roller collects its native journal, ACTF, task outputs, and optional wire trace, Calls and token IDs.
 - `roller doctor` reports Python, `roller-agent`, Docker availability, optional extras, and sandbox providers.
 - `roller bench report --json` and `--format json` print the benchmark report JSON directly to stdout without summary formatting.
+- Single-agent Codex task collection supports remote sandboxes through `--sandbox-provider` and `--sandbox-template`. Roller recovers task outputs, the native session, ACTF, wire traces and Calls. Token IDs use the existing `--codex-chat-completions` translation.
 
 ### Changed
 

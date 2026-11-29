@@ -217,7 +217,7 @@ Harness 是容器内的 Agent 运行时，负责启动 Agent、提供工具并�
 | Harness | Docker | 远程沙箱 | User Simulator | `--capture-calls` 与 `--token-ids` | `roller import` | 预构建镜像 |
 | --- | --- | --- | --- | --- | --- | --- |
 | OpenClaw | 支持 | — | 支持 | 支持 | — | 上游（`ghcr.io/openclaw/openclaw:2026.11.10`） |
-| Codex | 支持 | — | 支持 | 支持（`--token-ids` 需 `--codex-chat-completions`） | 支持（`~/.codex`） | `ghcr.io/valen-team/roller-codex:0.172.0` |
+| Codex | 支持 | 单智能体任务（`--sandbox-provider`） | 支持 | 支持（`--token-ids` 需 `--codex-chat-completions`） | 支持（`~/.codex`） | `ghcr.io/valen-team/roller-codex:0.172.0` |
 | Claude Code | 支持 | 支持（`--sandbox-provider`） | 支持 | 支持（`--token-ids` 需 `--claude-chat-completions`） | 支持（`~/.claude`） | 本地构建（`docker/claude-code`） |
 | Hermes | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
 | OpenCode | 支持 | — | 支持 | 支持 | — | `ghcr.io/valen-team/roller-opencode:1.19.6` |
@@ -230,6 +230,8 @@ OpenClaw 通过 `--model-config` 读取模型定义，其余七种 Harness 使�
 Stirrup 每个 task 运行一条 prompt，需要 Python 3.12 及以上和 `stirrup` extra（`pip install 'roller-agent[stirrup]'`）。它不能与 `pdf` extra 同时安装。请求由以下参数设置：`--stirrup-max-steps`、`--stirrup-context-length`（上下文用到 70% 时摘要历史）、`--stirrup-output-tokens`（`max_tokens`）、`--stirrup-command-timeout`、`--stirrup-temperature`、`--stirrup-top-p`、`--stirrup-seed`（每个 sample 的 seed 由它、task ID 和 sample 序号导出），以及用于其他请求字段的 `--stirrup-request-set KEY=JSON`；`--thinking` 写入 `chat_template_kwargs.reasoning_effort`。镜像只需带 bash、GNU coreutils 和 task 需要的软件，默认 `python:3.13-slim`。
 
 rollout 在 Docker 容器中运行。DeepSeek Harness 还可以在 E2B 沙箱里运行 WildClawBench：安装 `roller-agent[e2b]` 并传入 `--sandbox-provider e2b --sandbox-template NAME`，见 [DeepSeek 指南](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/#在-e2b-上运行-wildclawbench)。Stirrup 也可以用远程沙箱：provider 包在 `roller.sandbox_providers` entry point 下注册，`--sandbox-provider NAME --sandbox-template NAME` 选定它和它的环境；agent 留在 Roller 进程里，沙箱执行它的命令。Claude Code 同样支持远程沙箱，在沙箱内直接启动模板挂载的 CLI（可通过 `--claude-sandbox-binary` 指定路径）。无外网出口的沙箱无法直连本地代理，provider 可选的 `route_http` 会经由沙箱 API 将 CLI 请求转回采集宿主机上的请求记录代理，`--wire-trace full`、`--capture-calls` 和 `--token-ids` 产出的文件与 Docker 模式一致。
+
+Codex 远程采集可从 Roller 当前源码安装。使用 E2B 时，运行 `python -m pip install 'roller-agent[e2b] @ git+https://github.com/Valen-Team/Roller.git@main'`。采集时使用 `--harness codex --sandbox-provider NAME --sandbox-template NAME`，显式声明的输入需设置 `files.input_mode` 为 `copy`。模板需提供 `codex`，并在 Python 路径安装与采集端相同版本的 Roller 源码。请求记录器在沙箱内启动，可借助 provider 的可选 `route_http` 访问模型端点。采集 token ID 时，将 `--capture-calls --codex-chat-completions --token-ids` 与能返回 token ID 且采集端可探测的 Chat Completions 端点一起使用。
 
 各 Harness 的指南：[OpenClaw](https://valen-team.github.io/zh-Hans/roller/harnesses/openclaw-configuration/) · [Codex](https://valen-team.github.io/zh-Hans/roller/harnesses/codex-configuration/) · [Claude Code](https://valen-team.github.io/zh-Hans/roller/harnesses/claude-code-configuration/) · [Hermes](https://valen-team.github.io/zh-Hans/roller/harnesses/hermes-configuration/) · [OpenCode](https://valen-team.github.io/zh-Hans/roller/harnesses/opencode-configuration/) · [DeepSeek](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/) · [Pi Agent](https://valen-team.github.io/zh-Hans/roller/harnesses/pi-configuration/) · [Stirrup](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/)。
 

@@ -399,11 +399,11 @@ def resolve_tasks_and_requests(args: argparse.Namespace) -> TaskResolution:
         if (
             agent_harnesses not in ({"stirrup"}, {"claude-code"})
             and (args.bench != "wildclawbench" or agent_harnesses != {"deepseek"})
-            and (args.bench or agent_harnesses != {"opencode"})
+            and (args.bench or agent_harnesses not in ({"opencode"}, {"codex"}))
         ):
             raise ValueError(
                 "remote sandboxes currently support Stirrup and Claude Code, "
-                "OpenCode task lists, and WildClawBench with DeepSeek"
+                "OpenCode and Codex task lists, and WildClawBench with DeepSeek"
             )
         if agent_harnesses == {"claude-code"} and not args.claude_api_base:
             raise ValueError(
@@ -415,6 +415,7 @@ def resolve_tasks_and_requests(args: argparse.Namespace) -> TaskResolution:
             )
         if (
             args.docker_image
+            or args.codex_image
             or args.deepseek_image
             or args.opencode_image
             or args.stirrup_image

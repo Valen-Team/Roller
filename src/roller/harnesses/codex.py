@@ -16,6 +16,7 @@ from roller.artifacts import ArtifactCollectionResult
 from roller.capture_runtime import CaptureRuntime
 from roller.codex_capture import retain_root_tools
 from roller.docker_runtime import DockerRuntime, remove_container
+from roller.execution import WorkspaceBackend
 from roller.harness_registry import convert_native_trace
 from roller.harnesses.base import InteractiveHarness, InteractiveSession, TurnResult
 from roller.harnesses.codex_config import (
@@ -26,6 +27,7 @@ from roller.harnesses.codex_config import (
     codex_effort,
     redact_api_base,
 )
+from roller.harnesses.codex_sandbox import CodexSandbox
 from roller.harnesses.container import (
     CONTEXT_CONTAINER_PATH,
     INPUTS_CONTAINER_PATH,
@@ -50,7 +52,7 @@ logger = logging.getLogger(__name__)
 
 
 class CodexHarness(ContainerCommands, InteractiveHarness):
-    """Run Codex CLI in an isolated container and retain its native session JSONL."""
+    """Run Codex CLI in an isolated workspace and retain its native session JSONL."""
 
     name = "codex"
 
@@ -80,7 +82,7 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             self, request, output_dir, attempt, collect_outputs=collect_outputs
         )
 
-    def _start_wire_proxy(self, output_dir: Path, attempt: int = 1) -> None:
+    def _prepare_capture(self, output_dir: Path, attempt: int) -> None:
         self._root_thread_id = None
         self.capture = (
             CaptureRuntime(output_dir, attempt, "codex", self.config.capture_debug)
@@ -93,6 +95,9 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
         tools_path.unlink(missing_ok=True)
         token_ids_path = output_dir / TOKEN_IDS_FILE
         token_ids_path.unlink(missing_ok=True)
+
+    def _start_wire_proxy(self, output_dir: Path, attempt: int = 1) -> None:
+        self._prepare_capture(output_dir, attempt)
         if (
             self.config.wire_trace_mode == "off"
             or not self.config.api_base
@@ -109,12 +114,14 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             else "tools",
             capture_recorder=self.capture.recorder if self.capture else None,
             capture_identity_header="thread-id" if self.capture else None,
-            responses_tools_path=tools_path,
+            responses_tools_path=output_dir / "tools_capture.jsonl",
             encrypted_content_retries=CODEX_ENCRYPTED_CONTENT_RETRIES,
             responses_image_detail=self.config.responses_image_detail,
             responses_tool_images_as_user=self.config.responses_tool_images_as_user,
             chat_bridge=responses_bridge if self.config.chat_completions else None,
-            token_ids_path=token_ids_path if self.config.token_ids else None,
+            token_ids_path=output_dir / TOKEN_IDS_FILE
+            if self.config.token_ids
+            else None,
         )
         self._wire_proxy.start()
 
@@ -165,7 +172,7 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
         self._checked(args, "Codex container startup", timeout=60)
         return environment
 
-    def _prepare_workspace(self, container: str, request: RunRequest) -> None:
+    def _workspace_setup_script(self, request: RunRequest) -> str:
         workspace = self.config.workspace_container_path
         output_root = f"{workspace}/{request.task.output_dir}"
         if request.bundle is not None:
@@ -187,28 +194,36 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             )
         else:
             setup = f"mkdir -p {shlex.quote(workspace)}"
-        script = (
+        return (
             f"{setup} && rm -rf {shlex.quote(output_root)} && "
             f"mkdir -p {shlex.quote(output_root)} {CODEX_HOME_CONTAINER_PATH} && "
             f"mkdir -p /roller/task && rm -rf {OUTPUTS_CONTAINER_PATH} && "
             f"ln -s {shlex.quote(output_root)} {OUTPUTS_CONTAINER_PATH}"
         )
+
+    def _prepare_workspace(self, container: str, request: RunRequest) -> None:
         self._checked(
-            self.runtime.exec_args(container, ["/bin/bash", "-c", script]),
+            self.runtime.exec_args(
+                container, ["/bin/bash", "-c", self._workspace_setup_script(request)]
+            ),
             "Codex workspace setup",
+        )
+
+    def _context_setup_script(self) -> str:
+        workspace = shlex.quote(self.config.workspace_container_path)
+        return (
+            f"cp -a {CONTEXT_CONTAINER_PATH}/. {workspace}/ && "
+            "if [ -d /roller/task/context/skills ]; then "
+            'mkdir -p "$HOME/.agents/skills" && '
+            'cp -a /roller/task/context/skills/. "$HOME/.agents/skills/"; fi'
         )
 
     def _prepare_context_and_setup(self, container: str, request: RunRequest) -> None:
         if request.bundle is not None:
-            workspace = shlex.quote(self.config.workspace_container_path)
-            script = (
-                f"cp -a {CONTEXT_CONTAINER_PATH}/. {workspace}/ && "
-                "if [ -d /roller/task/context/skills ]; then "
-                'mkdir -p "$HOME/.agents/skills" && '
-                'cp -a /roller/task/context/skills/. "$HOME/.agents/skills/"; fi'
-            )
             self._checked(
-                self.runtime.exec_args(container, ["/bin/bash", "-c", script]),
+                self.runtime.exec_args(
+                    container, ["/bin/bash", "-c", self._context_setup_script()]
+                ),
                 "Codex context injection",
             )
         for command in request.task.setup_commands:
@@ -251,6 +266,21 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
         *,
         resume: bool,
     ) -> list[str]:
+        api_base = (
+            self._wire_proxy.proxy_base_url
+            if self._wire_proxy is not None
+            else self.config.api_base
+        )
+        return self.runtime.exec_args(
+            container,
+            self._codex_argv(request, prompt, resume=resume, api_base=api_base),
+            env={"CODEX_HOME": CODEX_HOME_CONTAINER_PATH},
+            workdir=self.config.workspace_container_path,
+        )
+
+    def _codex_argv(
+        self, request: RunRequest, prompt: str, *, resume: bool, api_base: str | None
+    ) -> list[str]:
         command = ["codex", "exec"]
         if resume:
             if self.config.capture_calls and not self._root_thread_id:
@@ -287,11 +317,6 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
                 ]
             )
         command.extend(["-c", f"web_search={json.dumps(self.config.web_search)}"])
-        api_base = (
-            self._wire_proxy.proxy_base_url
-            if self._wire_proxy is not None
-            else self.config.api_base
-        )
         if api_base:
             command.extend(
                 [
@@ -320,12 +345,7 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
         ):
             command.extend(["--image", image["path"]])
         command.extend(["--", prompt])
-        return self.runtime.exec_args(
-            container,
-            command,
-            env={"CODEX_HOME": CODEX_HOME_CONTAINER_PATH},
-            workdir=self.config.workspace_container_path,
-        )
+        return command
 
     def _run_turn(
         self,
@@ -351,6 +371,15 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             raise TimeoutError("Codex turn timed out") from exc
         finally:
             self.runtime.close_log(process)
+        return self._check_turn(container, log_path, return_code)
+
+    def _check_turn(
+        self,
+        container: str,
+        log_path: Path,
+        return_code: int,
+        backend: WorkspaceBackend | None = None,
+    ) -> int:
         if return_code != 0:
             detail = ""
             try:
@@ -365,12 +394,16 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             )
         if self.capture is not None:
             self._collect_trace(
-                container, self.capture.output_dir, self._capture_attempt
+                container, self.capture.output_dir, self._capture_attempt, backend
             )
         return return_code
 
     def _collect_trace(
-        self, container: str, output_dir: Path, attempt: int
+        self,
+        container: str,
+        output_dir: Path,
+        attempt: int,
+        backend: WorkspaceBackend | None = None,
     ) -> Path | None:
         rollout_dir = output_dir / "rollout"
         rollout_dir.mkdir(parents=True, exist_ok=True)
@@ -384,11 +417,20 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             "rows=[x for x in rows if not json.loads(x.open().readline()).get('payload',{}).get('parent_thread_id')]; "
             "print(max(rows,key=lambda x:x.stat().st_mtime_ns) if rows else '')"
         )
-        found = self.runtime.exec(container, ["python3", "-c", finder])
+        argv = ["python3", "-c", finder]
+        found = (
+            backend.run(argv, env={}, timeout=30)
+            if backend is not None
+            else self.runtime.exec(container, argv)
+        )
         source = found.stdout.strip() if found.returncode == 0 else ""
         if not source:
             return None
-        copied = self.runtime.copy_out(container, source, destination)
+        copied = (
+            backend.download(source, destination, timeout=120)
+            if backend is not None
+            else self.runtime.copy_out(container, source, destination)
+        )
         if (
             copied.returncode != 0
             or not destination.is_file()
@@ -424,13 +466,10 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
                 if remaining <= 0:
                     raise TimeoutError("Codex task timed out")
                 session.return_codes.append(
-                    self._run_turn(
-                        session.container,
-                        request,
+                    session._run_turn(
                         prompt,
                         resume=index > 0,
                         timeout_seconds=remaining,
-                        log_path=session.log_path,
                     )
                 )
             status = "ok"
@@ -475,11 +514,18 @@ class CodexSession(InteractiveSession):
         self.return_codes: list[int] = []
         self._pending_message = ""
         self.environment: dict[str, str] = {}
+        sandbox_run = harness.config.sandbox_run
+        self.sandbox = (
+            CodexSandbox(harness, request, output_dir, self.container, sandbox_run)
+            if sandbox_run is not None
+            else None
+        )
         self.codex_version = ""
         self.started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.started_monotonic = time.monotonic()
-        self.image_digest = harness._image_digest()
-        self.log_path = output_dir / "rollout" / f"codex.attempt-{attempt}.jsonl"
+        self.image_digest = harness._image_digest() if self.sandbox is None else None
+        suffix = "log" if self.sandbox is not None else "jsonl"
+        self.log_path = output_dir / "rollout" / f"codex.attempt-{attempt}.{suffix}"
         self._finished: HarnessResult | None = None
 
     def start(self) -> None:
@@ -495,25 +541,60 @@ class CodexSession(InteractiveSession):
             (self.output_dir / relative).unlink(missing_ok=True)
         # On failure ``finish`` is still responsible for stopping the proxy/container.
         self.harness.deadline = self.started_monotonic + self.request.timeout_seconds
-        self.harness._start_wire_proxy(self.output_dir, self.attempt)
-        # Mark before run: a timed-out Docker client may already have created it.
-        self.container_started = True
-        self.environment = self.harness._start_container(
-            self.container, self.request, self.image_digest
-        )
-        self.harness._prepare_workspace(self.container, self.request)
-        self.harness._prepare_context_and_setup(self.container, self.request)
-        self.harness._prepare_config(self.container)
-        self.codex_version = self.harness._checked(
-            self.harness.runtime.exec_args(self.container, ["codex", "--version"]),
-            "Codex version check",
-        ).stdout.strip()
+        if self.sandbox is not None:
+            self.log_path.unlink(missing_ok=True)
+            self.harness._prepare_capture(self.output_dir, self.attempt)
+            try:
+                self.codex_version = self.sandbox.start()
+            finally:
+                self.container_started = self.sandbox.backend is not None
+                self.environment = self.sandbox.environment
+        else:
+            self.harness._start_wire_proxy(self.output_dir, self.attempt)
+            # Mark before run: a timed-out Docker client may already have created it.
+            self.container_started = True
+            self.environment = self.harness._start_container(
+                self.container, self.request, self.image_digest
+            )
+            self.harness._prepare_workspace(self.container, self.request)
+            self.harness._prepare_context_and_setup(self.container, self.request)
+            self.harness._prepare_config(self.container)
+            self.codex_version = self.harness._checked(
+                self.harness.runtime.exec_args(self.container, ["codex", "--version"]),
+                "Codex version check",
+            ).stdout.strip()
         self.started = True
 
-    def _latest_reply(self) -> str:
-        trace = self.harness._collect_trace(
-            self.container, self.output_dir, self.attempt
+    def _run_turn(self, prompt: str, *, resume: bool, timeout_seconds: float) -> int:
+        if self.sandbox is None:
+            return self.harness._run_turn(
+                self.container,
+                self.request,
+                prompt,
+                resume=resume,
+                timeout_seconds=timeout_seconds,
+                log_path=self.log_path,
+            )
+        argv = self.harness._codex_argv(
+            self.request, prompt, resume=resume, api_base=self.sandbox.api_base
         )
+        code = self.sandbox.run_turn(
+            argv, timeout=timeout_seconds, log_path=self.log_path, append=resume
+        )
+        return self.harness._check_turn(
+            self.container, self.log_path, code, self.sandbox.backend
+        )
+
+    def _collect_trace(self) -> Path | None:
+        return self.harness._collect_trace(
+            self.container,
+            self.output_dir,
+            self.attempt,
+            self.sandbox.backend if self.sandbox is not None else None,
+        )
+
+    def _latest_reply(self) -> str:
+        trace = self._collect_trace()
         if trace is None:
             raise RuntimeError("Codex turn produced no native session trace")
         destination = (
@@ -550,13 +631,10 @@ class CodexSession(InteractiveSession):
         turn_started = time.monotonic()
         self._pending_message = prompt
         self.return_codes.append(
-            self.harness._run_turn(
-                self.container,
-                self.request,
+            self._run_turn(
                 prompt,
                 resume=bool(self.messages),
                 timeout_seconds=timeout_seconds,
-                log_path=self.log_path,
             )
         )
         reply = self._latest_reply()
@@ -578,6 +656,19 @@ class CodexSession(InteractiveSession):
 
         if self._finished is not None:
             return self._finished
+        backend = self.sandbox.backend if self.sandbox is not None else None
+        try:
+            return self._finish(status, error, user_messages=user_messages)
+        finally:
+            if backend is not None:
+                try:
+                    backend.close()
+                finally:
+                    self.container_started = False
+
+    def _finish(
+        self, status: str, error: str | None, *, user_messages: Sequence[str] | None
+    ) -> HarnessResult:
         harness, config = self.harness, self.harness.config
         task_id = self.request.task.id
         messages = list(self.messages if user_messages is None else user_messages)
@@ -585,22 +676,35 @@ class CodexSession(InteractiveSession):
         trajectory_path: Path | None = None
         artifact_result: ArtifactCollectionResult | None = None
         output_copy_error: str | None = None
+        backend = self.sandbox.backend if self.sandbox is not None else None
         try:
-            harness._stop_wire_proxy()
+            if self.sandbox is None:
+                harness._stop_wire_proxy()
+            else:
+                self.sandbox.collect_wire(harness.capture)
         except Exception as exc:
             logger.warning("[%s] Codex wire proxy shutdown failed: %s", task_id, exc)
+            if self.sandbox is not None:
+                if harness.capture is not None:
+                    harness.capture.errors.append("Codex sandbox wire recovery failed")
+                if status == "ok":
+                    status, error = "error", "Codex sandbox wire recovery failed"
         if self.container_started:
             try:
-                trace_path = harness._collect_trace(
-                    self.container, self.output_dir, self.attempt
-                )
+                trace_path = self._collect_trace()
             except Exception as exc:
                 logger.warning("[%s] Codex trace collection failed: %s", task_id, exc)
             if self.collect_outputs:
                 try:
-                    artifact_result, output_copy_error = harness._collect_outputs(
-                        self.container, self.request, self.output_dir
-                    )
+                    if backend is None:
+                        artifact_result, output_copy_error = harness._collect_outputs(
+                            self.container, self.request, self.output_dir
+                        )
+                    else:
+                        source = f"{config.workspace_container_path}/{self.request.task.output_dir}"
+                        artifact_result, output_copy_error = backend.collect_outputs(
+                            source, self.output_dir, timeout=120
+                        )
                 except Exception as exc:
                     output_copy_error = str(exc)
                     logger.warning(
@@ -643,15 +747,27 @@ class CodexSession(InteractiveSession):
             status, error = "error", "unsafe output files were rejected"
         capture_metadata = {}
         if harness.capture is not None:
-            harness.capture.copy_native(
-                harness.runtime,
-                self.container,
-                CODEX_HOME_CONTAINER_PATH + "/sessions/.",
-                "sessions",
-            )
+            if backend is not None:
+                copied = backend.download(
+                    f"{CODEX_HOME_CONTAINER_PATH}/sessions",
+                    harness.capture.recorder.directory / "native" / "sessions",
+                    contents=True,
+                    timeout=120,
+                )
+                if copied.returncode:
+                    harness.capture.errors.append(
+                        "native evidence collection failed: sessions"
+                    )
+            elif self.sandbox is None:
+                harness.capture.copy_native(
+                    harness.runtime,
+                    self.container,
+                    CODEX_HOME_CONTAINER_PATH + "/sessions/.",
+                    "sessions",
+                )
             capture_metadata = harness.capture.finish(status)
         retained_container: str | None = None
-        if self.container_started:
+        if self.container_started and self.sandbox is None:
             if config.keep_container_on_error and status != "ok":
                 retained_container = self.container
             else:
@@ -671,13 +787,14 @@ class CodexSession(InteractiveSession):
             self.request,
             harness=harness.name,
             codex_version=self.codex_version,
-            docker_image=config.docker_image,
+            docker_image=config.docker_image if self.sandbox is None else None,
             docker_image_digest=self.image_digest,
             api_base_urls=[redact_api_base(config.api_base)] if config.api_base else [],
             environment=self.environment,
             attempt=self.attempt,
             started_at=self.started_at,
             finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            **(self.sandbox.sandbox_run.target.provenance() if self.sandbox else {}),
         )
         try:
             reasoning_effort = resolve_thinking(

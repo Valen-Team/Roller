@@ -91,6 +91,24 @@ def test_remote_collect_is_docker_free_and_records_environment_version(
     monkeypatch.setattr("roller.cli.collect.prepare_task_images", unexpected)
     monkeypatch.setattr("roller.cli.collect.load_sandbox_provider", unexpected)
     parser = _build_parser()
+    if harness == "opencode":
+        argv.extend(
+            [
+                "--opencode-api-base",
+                "https://model.example/v1",
+                "--network",
+                "none",
+                "--wire-trace",
+                "full",
+                "--capture-calls",
+            ]
+        )
+        with pytest.raises(ValueError, match="prebuilt sandbox template"):
+            _collect(
+                parser.parse_args(
+                    [*argv, "--opencode-image", "fixture-image", "--dry-run"]
+                )
+            )
     assert _collect(parser.parse_args([*argv, "--dry-run"])) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["sandbox_provider"] == "test"
@@ -108,6 +126,9 @@ def test_remote_collect_is_docker_free_and_records_environment_version(
     ]
     assert configuration[harness]["sandbox_version"] == "runtime-2026"
     assert "docker_image" not in configuration[harness]
+    if harness == "opencode":
+        assert configuration[harness]["capture_calls"] is True
+        assert configuration[harness]["wire_trace"] == "full"
 
     monkeypatch.setattr(provider, "resolve", lambda template: "different-runtime")
     monkeypatch.setattr(provider, "create", unexpected)
@@ -127,8 +148,14 @@ def test_sandbox_archive_refuses_to_traverse_a_link(tmp_path: Path):
     assert not (tmp_path / "escaped").exists()
 
 
-def test_sandbox_wire_records_token_ids_when_asked(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "calls, token_ids", [(False, False), (False, True), (True, True)]
+)
+def test_sandbox_wire_preserves_chat_recorder_settings(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: bool,
+    token_ids: bool,
 ):
     from roller import sandbox_wire
 
@@ -148,18 +175,23 @@ def test_sandbox_wire_records_token_ids_when_asked(
             pass
 
     monkeypatch.setattr(sandbox_wire, "WireTraceProxy", Proxy)
-    for token_ids in (False, True):
-        (tmp_path / "stop").unlink(missing_ok=True)
-        (tmp_path / "config.json").write_text(
-            json.dumps(
-                {"api_base": "http://model", "calls": False, "token_ids": token_ids}
-            )
-        )
-        sandbox_wire.main(tmp_path)
-    assert [kwargs["token_ids_path"] for kwargs in made] == [
-        None,
-        tmp_path / "token_ids.jsonl",
-    ]
+    (tmp_path / "config.json").write_text(
+        json.dumps({"api_base": "http://model", "calls": calls, "token_ids": token_ids})
+    )
+    sandbox_wire.main(tmp_path)
+    (settings,) = made
+    assert settings["mode"] == "full"
+    assert settings["token_ids_path"] == (
+        tmp_path / "token_ids.jsonl" if token_ids else None
+    )
+    assert "chat_bridge" not in settings
+    assert "responses_tools_path" not in settings
+    if calls:
+        assert settings["capture_identity_header"] == "x-roller-native-session-id"
+        assert settings["capture_recorder"].sealed
+    else:
+        assert settings["capture_identity_header"] is None
+        assert settings["capture_recorder"] is None
 
 
 class MemoryProcess:
