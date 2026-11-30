@@ -1032,6 +1032,102 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("e2b: unsupported (requires Python >= 3.11)", out)
         self.assertIn("stirrup: unsupported (requires Python >= 3.12)", out)
 
+    def test_doctor_json_reports_all_facts_and_preserves_exit_code(self) -> None:
+        from roller.cli import main
+
+        ep = MagicMock()
+        ep.name = "custom"
+        ep.value = "custom_pkg:CustomSandbox"
+        fake_runtime = MagicMock()
+        fake_runtime.version.return_value = subprocess.CompletedProcess(
+            args=["docker", "version"],
+            returncode=0,
+            stdout="27.0.3\n",
+            stderr="",
+        )
+        versions = {"e2b": "2.66.0"}
+        buf = io.StringIO()
+        with (
+            patch(
+                "roller.cli.doctor.shutil.which", return_value="/usr/local/bin/docker"
+            ),
+            patch("roller.cli.doctor.DockerRuntime", return_value=fake_runtime),
+            patch(
+                "roller.cli.doctor._dist_version",
+                side_effect=lambda name: versions.get(name),
+            ),
+            patch("roller.cli.doctor.sys.version_info", (3, 12, 0)),
+            patch("roller.cli.doctor.sys.platform", "darwin"),
+            patch(
+                "roller.cli.doctor.importlib.metadata.entry_points", return_value=[ep]
+            ),
+            contextlib.redirect_stdout(buf),
+            self.assertRaises(SystemExit) as ctx,
+        ):
+            main(["doctor", "--json"])
+
+        self.assertEqual(ctx.exception.code, 0)
+        data = json.loads(buf.getvalue())
+        self.assertTrue(data["python"].startswith("3."))
+        self.assertIn("roller_agent", data)
+        self.assertEqual(data["docker"]["ok"], True)
+        self.assertIn("27.0.3", data["docker"]["message"])
+        self.assertIn("host networking", data["macos_host_networking"])
+        names = [item["name"] for item in data["optional_extras"]]
+        self.assertIn("swebench-pro", names)
+        self.assertIn("e2b", names)
+        self.assertIn("custom (custom_pkg:CustomSandbox)", data["sandbox_providers"])
+        self.assertIn(
+            "e2b (roller.sandbox_e2b:E2BProvider, built-in)",
+            data["sandbox_providers"],
+        )
+        self.assertIsNone(data["warning"])
+
+    def test_doctor_json_matches_text_facts_and_omits_macos_key_off_darwin(
+        self,
+    ) -> None:
+        from roller.cli import main
+
+        out = io.StringIO()
+        with (
+            patch("roller.cli.doctor.shutil.which", return_value=None),
+            patch("roller.cli.doctor._dist_version", return_value=None),
+            patch("roller.cli.doctor.sys.version_info", (3, 10, 14)),
+            patch("roller.cli.doctor.sys.platform", "linux"),
+            patch("roller.cli.doctor.importlib.metadata.entry_points", return_value=[]),
+            contextlib.redirect_stdout(out),
+            self.assertRaises(SystemExit),
+        ):
+            main(["doctor", "--json"])
+        data = json.loads(out.getvalue())
+        self.assertNotIn("macos_host_networking", data)
+        self.assertEqual(data["docker"]["ok"], False)
+        self.assertTrue(data["docker"]["message"].startswith("not found"))
+        statuses = {item["name"]: item["status"] for item in data["optional_extras"]}
+        self.assertIn("unsupported (requires Python >= 3.11)", statuses["pdf"])
+        self.assertEqual(data["sandbox_providers"], [])
+
+    def test_doctor_text_output_unchanged_without_json_flag(self) -> None:
+        from roller.cli import main
+
+        buf = io.StringIO()
+        with (
+            patch("roller.cli.doctor.shutil.which", return_value=None),
+            patch("roller.cli.doctor._dist_version", return_value=None),
+            patch("roller.cli.doctor.importlib.metadata.entry_points", return_value=[]),
+            contextlib.redirect_stdout(buf),
+            self.assertRaises(SystemExit) as ctx,
+        ):
+            main(["doctor"])
+
+        self.assertEqual(ctx.exception.code, 0)
+        out = buf.getvalue()
+        self.assertIn("Python:", out)
+        self.assertIn("Docker: not found", out)
+        self.assertIn("Optional extras:", out)
+        self.assertIn("Sandbox providers: none discovered", out)
+        self.assertNotIn('"python"', out)
+
 
 class BenchListJsonTests(unittest.TestCase):
     def test_parser_accepts_bench_list_json(self) -> None:

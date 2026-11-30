@@ -50,6 +50,11 @@ def _build_parser() -> argparse.ArgumentParser:
         default="docker",
         help="Docker CLI binary to check (default: docker)",
     )
+    doctor.add_argument(
+        "--json",
+        action="store_true",
+        help="print the diagnostics as a JSON object",
+    )
 
     view = subparsers.add_parser("view", help="browse a Roller run in a local web UI")
     view.add_argument(
