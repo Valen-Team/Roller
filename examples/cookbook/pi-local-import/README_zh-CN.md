@@ -39,10 +39,10 @@ cmp "$session_file" "$sample_dir/trace.jsonl"
 roller view "$with_calls_run"
 ```
 
-打开命令打印的网址并选择 **Pi local import demo**。Viewer 会在
-`Bring a map.` 之前显示工具调用和返回结果，不显示兄弟分支的回复。
-这里展示的是选中分支的原始历史，而不是 Pi 应用上下文压缩后的界面。
-如果要在同一终端继续，先用 Ctrl+C 停止 Viewer。
+打开命令打印的网址。在任务列表中点击 **Pi local import demo** 下方的
+**pi-demo-model**，展开第 1 步即可查看 `read` 调用和工具结果。第 2 步显示
+`Bring a map.`，兄弟分支的回复不会出现。这里展示的是选中分支的原始历史，
+而不是 Pi 应用上下文压缩后的界面。如果要在同一终端继续，先用 Ctrl+C 停止 Viewer。
 
 ## 2. 导出经过验证的 SFT 分段
 
@@ -75,7 +75,10 @@ roller export --format sft "$without_calls_run" --output "$scratch_dir/sft-witho
 roller view "$without_calls_run"
 ```
 
-导入仍会新增一个样本，同一段对话和工具结果仍可查看。Viewer 的 **SFT 不可用**
-区域会显示 `missing captured Pi model Calls for per-call verification`，
-即缺少逐次验证所需的调用记录。导出会报告零条记录，并以
-`conversion_unavailable` 跳过一个样本，不会为该 run 创建 `sft_segments.jsonl`。
+导入仍会新增一个样本，同一段对话和工具结果仍可查看。再次点击 **pi-demo-model**。
+如果没有看到 Inspector 面板，点击轨迹步骤上方的 **Inspector**。在 **概览**
+（英文界面为 **Overview**）标签页中，**SFT 不可用**（**SFT unavailable**）会显示
+`missing captured Pi model Calls for per-call verification`，即缺少逐次验证所需的调用记录。
+
+导出会报告零条记录，并以 `conversion_unavailable` 跳过一个样本，不会为该 run 创建
+`sft_segments.jsonl`。

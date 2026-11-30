@@ -44,11 +44,11 @@ files match, including the sibling reply.
 roller view "$with_calls_run"
 ```
 
-Open the printed URL and select **Pi local import demo**. The Viewer shows the
-tool call and its result before `Bring a map.` It does not show the sibling
-reply. This is the selected branch's original history, not Pi's
-compaction-aware UI. Stop the Viewer with Ctrl+C before continuing in the
-same terminal.
+Open the printed URL. In the task list, click **pi-demo-model** under
+**Pi local import demo**. Expand step 1 to see the `read` call and its result.
+Step 2 shows `Bring a map.` The sibling reply is absent. This is the selected
+branch's original history, not Pi's compaction-aware UI. Stop the Viewer with
+Ctrl+C before continuing in the same terminal.
 
 ## 2. Export the verified SFT segments
 
@@ -87,7 +87,10 @@ roller view "$without_calls_run"
 ```
 
 The import still creates one sample, and the same conversation and tool
-result remain viewable. The Viewer's **SFT unavailable** section reports
-`missing captured Pi model Calls for per-call verification`. The export
-reports zero records and drops one sample as `conversion_unavailable`. It
-does not create `sft_segments.jsonl` for this run.
+result remain viewable. Select **pi-demo-model** again. If the Inspector pane
+is hidden, click **Inspector** above the steps. In the **Overview** tab,
+**SFT unavailable** reports
+`missing captured Pi model Calls for per-call verification`.
+
+The export reports zero records and drops one sample as
+`conversion_unavailable`. It does not create `sft_segments.jsonl` for this run.
