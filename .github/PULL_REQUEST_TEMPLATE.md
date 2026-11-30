@@ -1,3 +1,5 @@
+Closes #<!-- the issue this pull request closes; delete the line if there is none -->
+
 ## Problem
 
 <!-- What is wrong or missing, and how to observe it. Link the issue if there is one. -->

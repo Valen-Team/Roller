@@ -2,6 +2,35 @@
 
 Defects and feature requests go to [Issues](https://github.com/Valen-Team/Roller/issues). New Harnesses, new benches, fixes and documentation improvements are welcome as [pull requests](https://github.com/Valen-Team/Roller/pulls).
 
+## Getting started as a contributor
+
+### Where to go
+
+- Questions, including "how would I add X", go to [Discussions](https://github.com/Valen-Team/Roller/discussions): [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a) for how something works, [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas) for a direction you would like to talk through before writing code.
+- Defects and concrete proposals go to [Issues](https://github.com/Valen-Team/Roller/issues).
+- The [roadmap](https://github.com/Valen-Team/Roller/issues/201) lists what the next release is working towards.
+- Starter tasks carry the [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) labels. Each one states the goal, where to look in the code and when it is done.
+
+### Claiming an issue
+
+Comment on the issue to take it, and a maintainer assigns it to you. If two weeks pass with no pull request and no update on the issue, it is open to others again.
+
+### What to expect from maintainers
+
+Maintainers give a first response to every new issue, discussion and pull request within two working days. They review a small pull request that passes CI within a week, and it ships in the next release.
+
+### Credit
+
+The notes of every release name the contributors whose pull requests it includes, and the [Contributors](README.md#contributors) table in the README is updated with each release.
+
+### Contributions that need no knowledge of the core
+
+Three kinds of contribution follow a written contract and leave the rest of Roller untouched:
+
+- A Harness, which runs another agent: [Adding a Harness](#adding-a-harness).
+- A bench adapter, which turns a benchmark into task rows: [Adding a Bench adapter](#adding-a-bench-adapter).
+- A sandbox provider, which runs a Harness in a remote environment: [Adding a sandbox provider](#adding-a-sandbox-provider).
+
 ## Development setup
 
 Roller needs Python 3.10 or later. Docker is needed only to run real rollouts, not for the test suite.
@@ -372,10 +401,12 @@ The handbook is published at [valen-team.github.io/roller](https://valen-team.gi
    - `.[test,swebench-pro,vials,zerobench,pdf,e2b]`
    - `.[test,stirrup]` (Python 3.12+)
 2. In the release PR, sync `README.md`, `README_zh-CN.md`, and cookbook READMEs (Harness/Benchmark counts, pinned image tags, capability matrix, and removal of any pre-release `git+https://` install notes; PyPI renders `README.md` from the release tag). Prepare the matching English/Chinese handbook updates in `valen-team.github.io` locally and verify with `npm run build`, but hold off on pushing the website until the release tag has finished publishing.
-3. Set the version in `src/roller/version.py` and refresh `uv.lock` with `uv lock`.
-4. In `CHANGELOG.md`, rename the Unreleased section to `## <version> - <date>` and start a new empty Unreleased section. A test fails while the changelog has no section for the package version.
-5. Run `pytest`, `ruff check`, and `ruff format --check`, merge the release PR, then push the tag `v<version>`. The release workflow builds the package, publishes it to PyPI, creates the GitHub release from that changelog section, and runs the Images workflow to publish the updated `ghcr.io/valen-team/roller-*` images.
-6. Once the PyPI release and GHCR images are live, push the prepared handbook updates to `valen-team.github.io` so every install and `docker pull` command in the live documentation works immediately.
+3. In the release PR, add everyone whose pull request was merged since the previous release to the Contributors table in `README.md` and `README_zh-CN.md`, after the people already listed.
+4. Set the version in `src/roller/version.py` and refresh `uv.lock` with `uv lock`.
+5. In `CHANGELOG.md`, rename the Unreleased section to `## <version> - <date>` and start a new empty Unreleased section. A test fails while the changelog has no section for the package version.
+6. End that version section with a `### Contributors` list naming the GitHub account of everyone whose pull request is in the release. The release workflow copies the section into the GitHub release notes.
+7. Run `pytest`, `ruff check`, and `ruff format --check`, merge the release PR, then push the tag `v<version>`. The release workflow builds the package, publishes it to PyPI, creates the GitHub release from that changelog section, and runs the Images workflow to publish the updated `ghcr.io/valen-team/roller-*` images.
+8. Once the PyPI release and GHCR images are live, push the prepared handbook updates to `valen-team.github.io` so every install and `docker pull` command in the live documentation works immediately.
 
 ## Code of conduct
 

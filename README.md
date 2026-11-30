@@ -378,7 +378,11 @@ The complete rules are specified in [Security and privacy boundaries](https://va
 
 ## Contributing
 
-Report defects through [Issues](https://github.com/Valen-Team/Roller/issues). New Harnesses, new benches and documentation improvements are accepted as [Pull Requests](https://github.com/Valen-Team/Roller/pulls). The code is organized as follows:
+- **Roadmap**: [#201](https://github.com/Valen-Team/Roller/issues/201) lists what the next release is working towards.
+- **Starter issues**: [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22), each with a stated goal and where to look.
+- **Questions**: [Discussions](https://github.com/Valen-Team/Roller/discussions), with [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a) for questions and [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas) for proposals.
+
+Report defects through [Issues](https://github.com/Valen-Team/Roller/issues). New Harnesses, new benches and documentation improvements are accepted as [Pull Requests](https://github.com/Valen-Team/Roller/pulls). [Getting started as a contributor](CONTRIBUTING.md#getting-started-as-a-contributor) explains how to claim an issue and how soon maintainers respond. The code is organized as follows:
 
 | Area | Location |
 | --- | --- |

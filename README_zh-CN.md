@@ -378,7 +378,11 @@ Roller 以单个宿主机进程运行。Collector 并行调度 rollout，并为�
 
 ## 参与贡献
 
-缺陷请通过 [Issues](https://github.com/Valen-Team/Roller/issues) 提交。新的 Harness、bench 及文档改进可通过 [Pull Requests](https://github.com/Valen-Team/Roller/pulls) 提交。代码结构如下：
+- **路线图**：[#201](https://github.com/Valen-Team/Roller/issues/201) 列出下一个版本要做的事。
+- **入门 issue**：带 [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) 和 [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签，每个都写明了目标和该看哪些代码。
+- **提问**：到 [Discussions](https://github.com/Valen-Team/Roller/discussions)，使用问题发在 [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a)，想法和方案发在 [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas)。
+
+缺陷请通过 [Issues](https://github.com/Valen-Team/Roller/issues) 提交。新的 Harness、bench 及文档改进可通过 [Pull Requests](https://github.com/Valen-Team/Roller/pulls) 提交。如何认领 issue、维护者多久回复，见 [CONTRIBUTING.md 的入门说明](CONTRIBUTING.md#getting-started-as-a-contributor)。代码结构如下：
 
 | 模块 | 位置 |
 | --- | --- |

@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question or idea
+    url: https://github.com/Valen-Team/Roller/discussions
+    about: Ask how something works or talk through an idea in Discussions.
   - name: Security vulnerability
     url: https://github.com/Valen-Team/Roller/security
     about: Report a vulnerability privately, not in a public issue.
