@@ -1,6 +1,6 @@
 # Roller Examples
 
-[项目首页](../README_zh-CN.md) · [快速上手](https://valen-team.github.io/zh-Hans/roller/start/getting-started/) · [Task 格式](https://valen-team.github.io/zh-Hans/roller/tasks/task-format/) · [产物说明](https://valen-team.github.io/zh-Hans/roller/traces/trajectory-outputs/)
+[English](README.en.md) · [项目首页](../README_zh-CN.md) · [快速上手](https://valen-team.github.io/zh-Hans/roller/start/getting-started/) · [Task 格式](https://valen-team.github.io/zh-Hans/roller/tasks/task-format/) · [产物说明](https://valen-team.github.io/zh-Hans/roller/traces/trajectory-outputs/)
 
 本目录包含配置模板、task 和运行命令。安装步骤、task 字段和轨迹格式见对应指南。
 
