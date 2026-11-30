@@ -21,7 +21,7 @@
 
 <p align="center">
   <strong>English</strong> · <a href="README_zh-CN.md">简体中文</a><br>
-  <a href="https://valen-team.github.io/roller/">Documentation</a> · <a href="https://valen-team.github.io/roller/start/getting-started/">Getting started</a> · <a href="https://valen-team.github.io/roller/start/cli-reference/">CLI reference</a> · <a href="https://valen-team.github.io/roller/cookbook/">Cookbook</a> · <a href="examples/README.md">Examples</a>
+  <a href="https://valen-team.github.io/roller/">Documentation</a> · <a href="https://valen-team.github.io/roller/start/getting-started/">Getting started</a> · <a href="https://valen-team.github.io/roller/start/cli-reference/">CLI reference</a> · <a href="https://valen-team.github.io/roller/cookbook/">Cookbook</a> · <a href="examples/README.en.md">Examples</a>
 </p>
 
 <p align="center">
@@ -379,7 +379,7 @@ New users should start with [Getting started](https://valen-team.github.io/rolle
 | [Session import](https://valen-team.github.io/roller/traces/import/) | Importing local Claude Code and Codex sessions, and redacting them for upload |
 | [Token ids and logprobs](https://valen-team.github.io/roller/traces/token-ids/) | Collecting the token ids and logprobs of every model call, and exporting them as sequences |
 | [Bench integration and scoring](https://valen-team.github.io/roller/benches/bench-format/) | Bench runs, grading and new bench adapters |
-| [Examples](examples/README.md) (Chinese) | Runnable commands for each Harness |
+| [Examples](examples/README.en.md) | Runnable commands for each Harness |
 | [Coverage suite](examples/coverage/README.en.md) | 1,624 functional test tasks across all seven Harnesses |
 
 <a id="security"></a>
