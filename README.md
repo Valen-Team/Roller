@@ -14,6 +14,7 @@
   <a href="https://pypi.org/project/roller-agent/"><img src="https://img.shields.io/pypi/v/roller-agent?style=flat&amp;labelColor=4B5563&amp;color=00866F" alt="PyPI version"></a>
   <a href="https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories"><img src="https://img.shields.io/badge/Dataset-WildClawBench_trajectories-00866F?style=flat&amp;logo=huggingface&amp;labelColor=4B5563" alt="Roller-WildClawBench-Trajectories on Hugging Face"></a>
   <a href="https://github.com/Valen-Team/Roller/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Valen-Team/Roller/tests.yml?branch=main&amp;style=flat&amp;labelColor=4B5563&amp;label=tests" alt="Test status"></a>
+  <a href="https://discord.gg/TcVX8ks7bw"><img src="https://img.shields.io/badge/Discord-Valen_Team-00866F?style=flat&amp;logo=discord&amp;logoColor=white&amp;labelColor=4B5563" alt="Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-6B7280?style=flat&amp;labelColor=4B5563" alt="License: Apache 2.0"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%2B-6B7280?style=flat&amp;logo=python&amp;logoColor=FFD43B&amp;labelColor=4B5563" alt="Python 3.10+"></a>
 </p>
@@ -380,9 +381,9 @@ The complete rules are specified in [Security and privacy boundaries](https://va
 
 - **Roadmap**: [#201](https://github.com/Valen-Team/Roller/issues/201) lists what the next release is working towards.
 - **Starter issues**: [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22), each with a stated goal and where to look.
-- **Questions**: [Discussions](https://github.com/Valen-Team/Roller/discussions), with [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a) for questions and [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas) for proposals.
+- **Questions and chat**: [Discussions](https://github.com/Valen-Team/Roller/discussions) for longer questions ([Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a)) and design ideas ([Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas)), [Discord](https://discord.gg/TcVX8ks7bw) for real-time conversation.
 
-Report defects through [Issues](https://github.com/Valen-Team/Roller/issues). New Harnesses, new benches and documentation improvements are accepted as [Pull Requests](https://github.com/Valen-Team/Roller/pulls). [Getting started as a contributor](CONTRIBUTING.md#getting-started-as-a-contributor) explains how to claim an issue and how soon maintainers respond. The code is organized as follows:
+Report defects and feature requests through [Issues](https://github.com/Valen-Team/Roller/issues), so they stay searchable. New Harnesses, new benches and documentation improvements are accepted as [Pull Requests](https://github.com/Valen-Team/Roller/pulls). [Getting started as a contributor](CONTRIBUTING.md#getting-started-as-a-contributor) explains how to claim an issue and how soon maintainers respond. The code is organized as follows:
 
 | Area | Location |
 | --- | --- |

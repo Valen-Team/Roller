@@ -6,18 +6,19 @@ Defects and feature requests go to [Issues](https://github.com/Valen-Team/Roller
 
 ### Where to go
 
-- Questions, including "how would I add X", go to [Discussions](https://github.com/Valen-Team/Roller/discussions): [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a) for how something works, [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas) for a direction you would like to talk through before writing code.
-- Defects and concrete proposals go to [Issues](https://github.com/Valen-Team/Roller/issues).
+- Defects and feature requests go to [Issues](https://github.com/Valen-Team/Roller/issues), so they stay searchable.
+- Longer questions, including "how would I add X", and design ideas go to [Discussions](https://github.com/Valen-Team/Roller/discussions): [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a) for how something works, [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas) for a direction you would like to talk through before writing code.
+- Real-time conversation happens on [Discord](https://discord.gg/TcVX8ks7bw).
 - The [roadmap](https://github.com/Valen-Team/Roller/issues/201) lists what the next release is working towards.
 - Starter tasks carry the [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) labels. Each one states the goal, where to look in the code and when it is done.
 
 ### Claiming an issue
 
-Comment on the issue to take it, and a maintainer assigns it to you. If two weeks pass with no pull request and no update on the issue, it is open to others again.
+Comment on the issue to take it, and a maintainer assigns it to you. If 2 days pass with no pull request and no update on the issue, it is open to others again.
 
 ### What to expect from maintainers
 
-Maintainers give a first response to every new issue, discussion and pull request within two working days. They review a small pull request that passes CI within a week, and it ships in the next release.
+Maintainers give a first response to every new issue, discussion and pull request within 24 hours. They review a small pull request that passes CI within 2 days, and it ships in the next release.
 
 ### Credit
 

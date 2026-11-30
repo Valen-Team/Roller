@@ -14,6 +14,7 @@
   <a href="https://pypi.org/project/roller-agent/"><img src="https://img.shields.io/pypi/v/roller-agent?style=flat&amp;labelColor=4B5563&amp;color=00866F" alt="PyPI 版本"></a>
   <a href="https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories"><img src="https://img.shields.io/badge/Dataset-WildClawBench_trajectories-00866F?style=flat&amp;logo=huggingface&amp;labelColor=4B5563" alt="Hugging Face 上的 Roller-WildClawBench-Trajectories 数据集"></a>
   <a href="https://github.com/Valen-Team/Roller/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Valen-Team/Roller/tests.yml?branch=main&amp;style=flat&amp;labelColor=4B5563&amp;label=tests" alt="测试状态"></a>
+  <a href="https://discord.gg/TcVX8ks7bw"><img src="https://img.shields.io/badge/Discord-Valen_Team-00866F?style=flat&amp;logo=discord&amp;logoColor=white&amp;labelColor=4B5563" alt="Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-6B7280?style=flat&amp;labelColor=4B5563" alt="许可证：Apache 2.0"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%2B-6B7280?style=flat&amp;logo=python&amp;logoColor=FFD43B&amp;labelColor=4B5563" alt="Python 3.10+"></a>
 </p>
@@ -380,9 +381,9 @@ Roller 以单个宿主机进程运行。Collector 并行调度 rollout，并为�
 
 - **路线图**：[#201](https://github.com/Valen-Team/Roller/issues/201) 列出下一个版本要做的事。
 - **入门 issue**：带 [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) 和 [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签，每个都写明了目标和该看哪些代码。
-- **提问**：到 [Discussions](https://github.com/Valen-Team/Roller/discussions)，使用问题发在 [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a)，想法和方案发在 [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas)。
+- **提问与交流**：较长的问题发在 [Discussions](https://github.com/Valen-Team/Roller/discussions) 的 [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a)，设计想法发在 [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas)；实时交流请加入 [Discord](https://discord.gg/TcVX8ks7bw)。
 
-缺陷请通过 [Issues](https://github.com/Valen-Team/Roller/issues) 提交。新的 Harness、bench 及文档改进可通过 [Pull Requests](https://github.com/Valen-Team/Roller/pulls) 提交。如何认领 issue、维护者多久回复，见 [CONTRIBUTING.md 的入门说明](CONTRIBUTING.md#getting-started-as-a-contributor)。代码结构如下：
+缺陷和功能需求请通过 [Issues](https://github.com/Valen-Team/Roller/issues) 提交，便于日后检索。新的 Harness、bench 及文档改进可通过 [Pull Requests](https://github.com/Valen-Team/Roller/pulls) 提交。如何认领 issue、维护者多久回复，见 [CONTRIBUTING.md 的入门说明](CONTRIBUTING.md#getting-started-as-a-contributor)。代码结构如下：
 
 | 模块 | 位置 |
 | --- | --- |
