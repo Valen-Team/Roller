@@ -18,7 +18,10 @@ from roller.benches.run_config import load_bench_run_plan
 from roller.bundles import TaskBundleStore
 from roller.harness_registry import HARNESSES
 from roller.harnesses.openclaw_config import load_model_config
+from roller.importer import PI, discover, import_sessions
+from roller.sft_dataset import export_run
 from roller.tasks import load_tasks
+from roller.viewer.app import RollerRun
 
 
 class ExampleFilesTests(unittest.TestCase):
@@ -26,6 +29,64 @@ class ExampleFilesTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.project_root = Path(__file__).resolve().parents[1]
         cls.examples_root = cls.project_root / "examples"
+
+    def test_pi_local_import_cookbook_with_and_without_calls(self) -> None:
+        source = self.examples_root / "cookbook/pi-local-import/fixtures/session.jsonl"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            no_calls = root / "session.jsonl"
+            no_calls.write_bytes(source.read_bytes())
+
+            for label, path in (("with-calls", source), ("no-calls", no_calls)):
+                with self.subTest(label=label):
+                    run = root / "runs" / label
+                    sessions, _ = discover([path], harness=PI)
+                    summary = import_sessions(run, sessions, parallel=1)
+                    self.assertEqual((summary.new, summary.failed), (1, []))
+                    (sample,) = run.glob("samples/*/*")
+                    self.assertEqual(
+                        (sample / "trace.jsonl").read_bytes(), source.read_bytes()
+                    )
+                    viewer = RollerRun(run)
+                    (task,) = viewer.list_tasks()["items"]
+                    (rollout,) = task["rollouts"]
+                    detail = viewer.rollout_detail(rollout["id"])["trajectory"]
+                    self.assertEqual(
+                        [step["content_preview"] for step in detail["steps"]],
+                        ["I'll read the note.", "Bring a map."],
+                    )
+                    step = viewer.step_detail(rollout["id"], 0)
+                    (observation,) = step["observations"]
+                    self.assertEqual(observation["tool_call_id"], "call_pi_demo_read")
+                    self.assertEqual(
+                        observation["content"]["text"], "The note says to bring a map."
+                    )
+
+                    export = root / "sft" / label
+                    written = export_run(run, export)
+                    if label == "with-calls":
+                        self.assertEqual(
+                            written.records, {"sft.jsonl": 0, "sft_segments.jsonl": 2}
+                        )
+                        self.assertIsNone(detail["sft_unavailable_reason"])
+                        _, second = [
+                            json.loads(line)
+                            for line in (export / "sft_segments.jsonl")
+                            .read_text()
+                            .splitlines()
+                        ]
+                        self.assertEqual(second["target_start_index"], 4)
+                        self.assertEqual(
+                            second["messages"][-2]["tool_call_id"], "call_pi_demo_read"
+                        )
+                    else:
+                        self.assertEqual(written.records, {"sft.jsonl": 0})
+                        self.assertEqual(written.dropped, {"conversion_unavailable": 1})
+                        self.assertEqual(
+                            detail["sft_unavailable_reason"],
+                            "missing captured Pi model Calls for per-call verification",
+                        )
+                        self.assertFalse((sample / "sft_segments").exists())
 
     def test_four_example_tasks_and_their_input_bundle_are_valid(self) -> None:
         tasks = load_tasks(self.examples_root / "tasks" / "tasks.jsonl")
