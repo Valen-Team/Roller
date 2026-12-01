@@ -492,6 +492,11 @@ ruff format --check
       <a href="https://github.com/hskl18"><img src="https://github.com/hskl18.png?size=128" width="64" height="64" alt="hskl18"><br><sub><b>hskl18</b></sub></a>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/ChrisEvans2"><img src="https://github.com/ChrisEvans2.png?size=128" width="64" height="64" alt="ChrisEvans2"><br><sub><b>ChrisEvans2</b></sub></a>
+    </td>
+  </tr>
 </table>
 
 <a id="more-from-valen-team"></a>
