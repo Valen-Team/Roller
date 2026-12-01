@@ -317,7 +317,13 @@ def _table_rows(report: dict[str, Any], *, by_category: bool) -> Iterator[list[A
     fields = ["model", "harness", *counts, "unscored_count", *scores, *metrics]
     category_fields = [*counts, *scores]
     if by_category:
-        yield [*fields, "category", *(f"category_{key}" for key in category_fields)]
+        yield [
+            *fields,
+            "category",
+            *(f"category_{key}" for key in category_fields),
+            "run_planned_count",
+            "run_missing_count",
+        ]
     else:
         yield fields
 
@@ -327,12 +333,25 @@ def _table_rows(report: dict[str, Any], *, by_category: bool) -> Iterator[list[A
             yield row
             continue
         for name, category in (model.get("categories") or {"": {}}).items():
-            yield [*row, name, *_table_cells(category, category_fields)]
+            yield [
+                *row,
+                name,
+                *_table_cells(category, category_fields),
+                report.get("planned_count"),
+                report.get("missing_count"),
+            ]
 
 
 def _markdown_cell(value: Any) -> str:
     text = escape(str(value), quote=False) if value is not None else ""
     return "<br>".join(text.translate(_MARKDOWN_ESCAPES).splitlines())
+
+
+def _missing_rollouts_note(report: Mapping[str, Any]) -> str:
+    return (
+        f"{report['missing_count']} of {report.get('planned_count')} planned rollouts "
+        "have no sample yet and are not in the averages"
+    )
 
 
 def write_report_table(
@@ -347,6 +366,8 @@ def write_report_table(
     header = next(rows)
     for row in chain((header, ["---"] * len(header)), rows):
         print("| " + " | ".join(map(_markdown_cell, row)) + " |", file=stream)
+    if report.get("missing_count"):
+        print("\n" + _missing_rollouts_note(report), file=stream)
 
 
 def format_report(bench_name: str, report: dict[str, Any]) -> str:
@@ -380,13 +401,8 @@ def format_report(bench_name: str, report: dict[str, Any]) -> str:
             categories = _category_lines(entry)
             if categories:
                 lines.extend(["", f"  {_model_name(entry)}", *categories])
-    missing = report.get("missing_count")
-    if missing:
-        lines.append("")
-        lines.append(
-            f"  {missing} of {report.get('planned_count')} planned rollouts have no "
-            "sample yet and are not in the averages"
-        )
+    if report.get("missing_count"):
+        lines.extend(["", "  " + _missing_rollouts_note(report)])
     failures = [row for row in report.get("tasks", []) if row.get("score") is None]
     if failures:
         lines.append("")

@@ -483,20 +483,26 @@ class BenchReportCommandTests(unittest.TestCase):
         self.assertEqual((report["task_count"], report["average"]), (1, 0.0))
 
     def test_rollouts_without_a_sample_are_counted_but_not_averaged(self) -> None:
-        self._tasks(("t1", "alpha"), ("t2", "alpha"), ("t3", "alpha"))
+        self._tasks(("t1", "alpha"), ("t2", "beta"), ("t3", "alpha"))
         self._info(total=6)
         self._sample("t1", score=1.0)
-        self._sample("t2", score=0.0)
+        self._sample("t2", score=0.0, category="beta")
 
         report, text = self._report()
 
         self.assertEqual((report["planned_count"], report["missing_count"]), (6, 4))
         self.assertEqual((report["task_count"], report["average"]), (2, 0.5))
         self.assertEqual(list(report)[-2:], ["models", "tasks"])
-        self.assertIn(
-            "4 of 6 planned rollouts have no sample yet and are not in the averages",
-            text,
-        )
+        note = "4 of 6 planned rollouts have no sample yet and are not in the averages"
+        self.assertIn(note, text)
+        self.assertIn("\n\n" + note, self._cli_stdout("--format", "markdown"))
+        rows = list(csv.DictReader(io.StringIO(self._cli_stdout("--format", "csv"))))
+        self.assertEqual([row["category"] for row in rows], ["alpha", "beta"])
+        for row in rows:
+            self.assertEqual(
+                (row["run_planned_count"], row["run_missing_count"]), ("6", "4")
+            )
+            self.assertEqual(row["average"], "0.5000")
 
     def test_a_task_without_a_grader_is_not_an_unscored_sample(self) -> None:
         self._tasks(("t1", "alpha"))
@@ -601,7 +607,7 @@ class BenchReportCommandTests(unittest.TestCase):
         self,
     ) -> None:
         model = "model|[GPU](fast)"
-        category = 'files, "notes"\nand tasks'
+        category = '=files, "notes"\nand tasks'
         for task, harness, score, name in (
             ("t1", "codex", 1.0, category),
             ("t2", "codex", 0.0, "logic"),
