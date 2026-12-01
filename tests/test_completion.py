@@ -59,7 +59,12 @@ def test_candidates_options_and_unknown_command() -> None:
 def test_candidates_use_the_active_subcommand_and_option() -> None:
     assert "--dry-run" in candidates(["collect", "--harness", "codex"], "--dry")
     assert "--format" in candidates(["bench", "report"], "--for")
-    assert candidates(["bench", "report", "--format"], "") == ["text", "json"]
+    assert candidates(["bench", "report", "--format"], "") == [
+        "text",
+        "json",
+        "markdown",
+        "csv",
+    ]
     assert "--harness=codex" in candidates(["collect"], "--harness=co")
     assert candidates(["collect", "--harness", "codex"], "") == []
     assert candidates(["export", "--"], "--for") == []

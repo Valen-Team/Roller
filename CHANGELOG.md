@@ -9,6 +9,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 - `roller completion bash|zsh|fish` prints shell completion scripts for subcommands, flags and fixed choices such as `--harness`, `--bench` and `--format`, using the CLI's own argparse tree without extra dependencies.
 - `roller doctor --json` prints the same diagnostics as the text report as a JSON object on stdout, with the exit code unchanged, so scripts and CI jobs can read them.
 - `roller bench list --json` prints the registered benchmark adapters as a JSON array with each adapter's name, description, variants and CLI options, so scripts and docs tooling can read the list.
+- `roller bench report --format markdown` prints a GitHub Markdown table of model scores. `--format csv` writes one row per model and category, including repeated-run metrics such as `avg@k` and `pass@k` when available.
 
 ### Changed
 

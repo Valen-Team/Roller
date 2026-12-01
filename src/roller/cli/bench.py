@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import tempfile
 from pathlib import Path
 
 from roller.benches import format_report, get_bench, list_benches
+from roller.benches.report import write_report_table
 from roller.benches.run_config import load_bench_run_plan, temporary_environment
 from roller.benches.run_report import generate_bench_report
 from roller.cli.collect import _collect
@@ -96,11 +98,11 @@ def _bench(args: argparse.Namespace) -> int:
 def _bench_report(args: argparse.Namespace) -> int:
     output = Path(args.output) if args.output else None
     label, report, written = generate_bench_report(Path(args.run_dir), output=output)
-    use_json = (
-        bool(getattr(args, "json", False)) or getattr(args, "format", None) == "json"
-    )
-    if use_json:
+    output_format = getattr(args, "format", None)
+    if getattr(args, "json", False) or output_format == "json":
         print(json.dumps(report, indent=2, ensure_ascii=False))
+    elif output_format in ("markdown", "csv"):
+        write_report_table(report, sys.stdout, output_format)
     else:
         print(format_report(label, report))
         if written is not None:

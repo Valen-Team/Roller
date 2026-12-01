@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import csv
 import io
 import json
 import tempfile
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 from roller.benches import build_report, format_report, mean_aggregate
 from roller.benches.qwenclaw import QwenClawBenchAdapter
 from roller.benches.skillsbench import SkillsBenchAdapter
-from roller.cli import _bench_report
+from roller.cli import _bench_report, main
 from roller.tasks import TaskFormatError
 
 GRADER = "def grade(transcript, workspace_path):\n    return {}\n"
@@ -371,7 +372,8 @@ class BenchReportCommandTests(unittest.TestCase):
         score: float | None = None,
         status: str = "ok",
         error: str | None = None,
-        category: str = "alpha",
+        category: str | None = "alpha",
+        bench: str = "wildclawbench",
         harness: str = "openclaw",
         label: str | None = None,
     ) -> None:
@@ -393,7 +395,7 @@ class BenchReportCommandTests(unittest.TestCase):
             info["model_label"] = label
         if score is not None:
             info["runtime"]["bench"] = {
-                "bench": "wildclawbench",
+                "bench": bench,
                 "category": category,
                 "score_key": "overall_score",
                 "error": None,
@@ -411,6 +413,13 @@ class BenchReportCommandTests(unittest.TestCase):
             )
         self.assertEqual(code, 0)
         return json.loads(output.read_text(encoding="utf-8")), stdout.getvalue()
+
+    def _cli_stdout(self, *options: str) -> str:
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout), self.assertRaises(SystemExit) as ctx:
+            main(["bench", "report", str(self.run_dir), *options])
+        self.assertEqual(ctx.exception.code, 0)
+        return stdout.getvalue()
 
     def test_a_run_of_two_models_writes_no_average_over_both(self) -> None:
         self._tasks(("t1", "alpha"), ("t2", "alpha"))
@@ -474,20 +483,26 @@ class BenchReportCommandTests(unittest.TestCase):
         self.assertEqual((report["task_count"], report["average"]), (1, 0.0))
 
     def test_rollouts_without_a_sample_are_counted_but_not_averaged(self) -> None:
-        self._tasks(("t1", "alpha"), ("t2", "alpha"), ("t3", "alpha"))
+        self._tasks(("t1", "alpha"), ("t2", "beta"), ("t3", "alpha"))
         self._info(total=6)
         self._sample("t1", score=1.0)
-        self._sample("t2", score=0.0)
+        self._sample("t2", score=0.0, category="beta")
 
         report, text = self._report()
 
         self.assertEqual((report["planned_count"], report["missing_count"]), (6, 4))
         self.assertEqual((report["task_count"], report["average"]), (2, 0.5))
         self.assertEqual(list(report)[-2:], ["models", "tasks"])
-        self.assertIn(
-            "4 of 6 planned rollouts have no sample yet and are not in the averages",
-            text,
-        )
+        note = "4 of 6 planned rollouts have no sample yet and are not in the averages"
+        self.assertIn(note, text)
+        self.assertIn("\n\n" + note, self._cli_stdout("--format", "markdown"))
+        rows = list(csv.DictReader(io.StringIO(self._cli_stdout("--format", "csv"))))
+        self.assertEqual([row["category"] for row in rows], ["alpha", "beta"])
+        for row in rows:
+            self.assertEqual(
+                (row["run_planned_count"], row["run_missing_count"]), ("6", "4")
+            )
+            self.assertEqual(row["average"], "0.5000")
 
     def test_a_task_without_a_grader_is_not_an_unscored_sample(self) -> None:
         self._tasks(("t1", "alpha"))
@@ -560,35 +575,19 @@ class BenchReportCommandTests(unittest.TestCase):
             self._report()
 
     def test_json_and_format_json_print_valid_json_without_extra_text(self) -> None:
-        from roller.cli import main
-
         self._info(total=1)
         self._sample("t1", score=1.0)
         out_path = self.run_dir / "custom-report.json"
 
-        for argv in (
-            ["bench", "report", str(self.run_dir), "--json", "--output", str(out_path)],
-            ["bench", "report", str(self.run_dir), "--format", "json"],
-        ):
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                with self.assertRaises(SystemExit) as ctx:
-                    main(argv)
-            self.assertEqual(ctx.exception.code, 0)
-            parsed = json.loads(buf.getvalue())
+        for options in (("--json", "--output", str(out_path)), ("--format", "json")):
+            parsed = json.loads(self._cli_stdout(*options))
             self.assertEqual(parsed["task_count"], 1)
             self.assertEqual(parsed["scored_count"], 1)
-            self.assertNotIn("Report written to", buf.getvalue())
 
         self.assertTrue(out_path.is_file())
         self.assertEqual(json.loads(out_path.read_text(encoding="utf-8")), parsed)
 
-        text_buf = io.StringIO()
-        with contextlib.redirect_stdout(text_buf):
-            with self.assertRaises(SystemExit) as ctx:
-                main(["bench", "report", str(self.run_dir), "--format", "text"])
-        self.assertEqual(ctx.exception.code, 0)
-        self.assertIn("model  model-a", text_buf.getvalue())
+        self.assertIn("model  model-a", self._cli_stdout("--format", "text"))
 
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as ctx:
@@ -603,6 +602,71 @@ class BenchReportCommandTests(unittest.TestCase):
                     ]
                 )
         self.assertEqual(ctx.exception.code, 2)
+
+    def test_tables_preserve_model_labels_and_category_scores_across_harnesses(
+        self,
+    ) -> None:
+        model = "model|[GPU](fast)"
+        category = '=files, "notes"\nand tasks'
+        for task, harness, score, name in (
+            ("t1", "codex", 1.0, category),
+            ("t2", "codex", 0.0, "logic"),
+            ("t1", "openclaw", 2 / 3, category),
+        ):
+            self._sample(
+                task,
+                model,
+                harness=harness,
+                score=score,
+                category=name,
+                bench="skillsbench",
+            )
+
+        path = self.run_dir / "report.json"
+        stdout = self._cli_stdout("--format", "csv", "--output", str(path))
+        models = json.loads(path.read_text(encoding="utf-8"))["models"]
+        rows = list(csv.DictReader(io.StringIO(stdout)))
+        self.assertEqual(len(rows), 3)
+        by_category = {
+            (row["model"], row["harness"], row["category"]): row for row in rows
+        }
+        for entry in models:
+            for name, scores in entry["categories"].items():
+                row = by_category[entry["model"], entry["harness"], name]
+                for metric in ("average", "pass_rate"):
+                    self.assertEqual(row[metric], f"{entry[metric]:.4f}")
+                    self.assertEqual(row[f"category_{metric}"], f"{scores[metric]:.4f}")
+        displayed = by_category[model, "openclaw", category]["average"]
+        self.assertIn(f"reward {displayed}", self._cli_stdout("--format", "text"))
+        markdown = self._cli_stdout("--format", "markdown")
+        self.assertIn(f"| {displayed} |", markdown)
+        self.assertEqual(markdown.count(r"model\|\[GPU"), 2)
+
+    def test_tables_keep_repeated_run_metrics_and_models_without_categories(
+        self,
+    ) -> None:
+        # The first model has an uneven number of attempts per question.
+        for model, scores in (("a-partial", (1, 0, 0)), ("b-complete", (1, 0, 0, 0))):
+            for task, score in zip(("q1", "q1", "q2", "q2"), scores):
+                self._sample(task, model, bench="zerobench", score=score, category=None)
+
+        markdown = self._cli_stdout("--format", "markdown")
+        header, separator, *models = [
+            [cell.strip() for cell in line.strip("|").split("|")]
+            for line in markdown.strip().splitlines()
+        ]
+        self.assertTrue(all(set(cell.strip(":")) == {"-"} for cell in separator))
+        md_rows = [dict(zip(header, row)) for row in models]
+        csv_rows = list(
+            csv.DictReader(io.StringIO(self._cli_stdout("--format", "csv")))
+        )
+        self.assertEqual([row["category"] for row in csv_rows], ["", ""])
+        for rows in (md_rows, csv_rows):
+            self.assertEqual(len(rows), 2)
+            metrics = {row["model"]: (row["avg@2"], row["pass@2"]) for row in rows}
+            self.assertEqual(metrics["a-partial"], ("", ""))
+            average, passed = metrics["b-complete"]
+            self.assertEqual((float(average), float(passed)), (0.25, 0.5))
 
 
 if __name__ == "__main__":
