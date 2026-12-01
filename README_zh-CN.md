@@ -268,6 +268,8 @@ Codex 和 OpenCode 可以在远程沙箱中运行单智能体 task 清单。使�
 
 Bench 适配器将 Benchmark 任务转换为 Roller task，并在各 sample 的运行容器内完成评分；VIALS 的容器不联网，在 Roller 进程里对取回的答案文件评分。评分失败与零分分开记录，`bench-report.json` 按模型分别汇总，失败的 sample 计入分母。
 
+在开发版源码目录用 `python -m pip install -e .` 安装后，运行 `roller bench report RUN_DIR --format markdown` 可生成适合贴进 README 或 PR 的模型对比表。使用 `--format csv > report.csv` 可在电子表格中按模型和类别查看成绩。
+
 | Bench | 默认 Harness | 范围 |
 | --- | --- | --- |
 | [WildClawBench](https://valen-team.github.io/zh-Hans/roller/benches/wildclawbench/) | `openclaw` | 6 个类别的 60 个真实场景任务 |

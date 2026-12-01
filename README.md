@@ -268,6 +268,8 @@ Harness guides: [OpenClaw](https://valen-team.github.io/roller/harnesses/opencla
 
 Bench adapters convert benchmark tasks into Roller tasks and grade each sample in the container where it ran; VIALS, whose containers have no network, grades a copy of the answer file in the Roller process. Grading failures are recorded separately from zero scores, and `bench-report.json` aggregates each model with failed samples in the denominator.
 
+In a development checkout (`python -m pip install -e .`), `roller bench report RUN_DIR --format markdown` prints a model comparison for a README or pull request. Use `--format csv > report.csv` for a spreadsheet with one row per model and category.
+
 | Bench | Default Harness | Scope |
 | --- | --- | --- |
 | [WildClawBench](https://valen-team.github.io/roller/benches/wildclawbench/) | `openclaw` | 60 real-scenario tasks in 6 categories |
