@@ -15,6 +15,10 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 - `roller collect --help` lists the per-Harness overrides for mixed-Harness task files (`--<harness>-image`, `--<harness>-api-base`, `--<harness>-api-key-env`) and the per-Harness option groups in the order of the Harness registry, with one wording for each kind of override. Every flag, default and YAML key is the same.
 
+### Fixed
+
+- `roller bench report` keeps samples that failed before grading in the score denominator when the task list uses a wrapped JSON object or a UTF-8 byte order mark.
+
 ## 0.8.0 - 2026-11-30
 
 Roller 0.8.0 imports native OpenCode and Pi sessions, runs Codex and OpenCode single-agent task lists in remote sandboxes, and adds `roller doctor`, JSON output for `roller bench report`, and diagnostics that say why compaction SFT windows split or fail to align.
