@@ -545,6 +545,63 @@ class BenchReportCommandTests(unittest.TestCase):
             [("model-a", 1.0), ("model-b", 0.0)],
         )
 
+    def test_bench_report_keeps_failed_samples_across_task_manifest_formats(
+        self,
+    ) -> None:
+        bench = {
+            "schema_version": "roller.bench/v1",
+            "name": "wildclawbench",
+            "category": "alpha",
+            "grade": {"code": GRADER},
+        }
+        rows = [
+            {"id": "scored", "prompt": "x", "bench": bench},
+            {"id": "failed", "prompt": "x", "bench": bench},
+            {"id": "plain", "prompt": "x"},
+        ]
+        self._sample("scored", score=1.0)
+        self._sample("failed", status="error")
+        self._sample("plain", status="error")
+
+        manifests = (
+            ("array.json", json.dumps(rows), "utf-8"),
+            ("wrapped.json", json.dumps({"tasks": rows}), "utf-8"),
+            ("bom.json", json.dumps(rows), "utf-8-sig"),
+            ("bom.jsonl", "\n".join(map(json.dumps, rows)), "utf-8-sig"),
+        )
+        for name, contents, encoding in manifests:
+            with self.subTest(manifest=name):
+                path = self.run_dir.parent / name
+                path.write_text(contents, encoding=encoding)
+                self._info(total=3, bench=False, tasks=str(path))
+
+                report = json.loads(self._cli_stdout("--format", "json"))
+                self.assertEqual(
+                    (
+                        report["task_count"],
+                        report["scored_count"],
+                        report["unscored_count"],
+                    ),
+                    (2, 1, 1),
+                )
+                self.assertEqual(report["average"], 0.5)
+                self.assertEqual(
+                    [row["task_id"] for row in report["tasks"]], ["scored", "failed"]
+                )
+
+    def test_a_single_jsonl_row_can_have_an_extra_tasks_field(self) -> None:
+        self._tasks(("failed", "alpha"))
+        snapshot = self.run_dir / "tasks.jsonl"
+        row = json.loads(snapshot.read_text(encoding="utf-8"))
+        row["tasks"] = []
+        snapshot.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        self._info(total=1, bench=False)
+        self._sample("failed", status="error")
+
+        report = json.loads(self._cli_stdout("--format", "json"))
+        self.assertEqual((report["task_count"], report["average"]), (1, 0.0))
+        self.assertEqual(report["tasks"][0]["task_id"], "failed")
+
     def test_a_missing_task_list_is_reported_not_guessed(self) -> None:
         # The exported list is gone, so nothing says what the failed sample was.
         self._info(total=2, bench=False, tasks=str(self.run_dir.parent / "gone.jsonl"))
