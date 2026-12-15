@@ -499,6 +499,9 @@ ruff format --check
     <td align="center">
       <a href="https://github.com/ChrisEvans2"><img src="https://github.com/ChrisEvans2.png?size=128" width="64" height="64" alt="ChrisEvans2"><br><sub><b>ChrisEvans2</b></sub></a>
     </td>
+    <td align="center">
+      <a href="https://github.com/ZiyanZhuang"><img src="https://github.com/ZiyanZhuang.png?size=128" width="64" height="64" alt="ZiyanZhuang"><br><sub><b>ZiyanZhuang</b></sub></a>
+    </td>
   </tr>
 </table>
 
