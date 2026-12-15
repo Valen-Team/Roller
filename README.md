@@ -9,6 +9,8 @@
 <p align="center">Roller runs Claude Code, Codex, OpenClaw and five other Harnesses on your tasks or on a benchmark, grades each sample, and imports the sessions already on your machine. Every run exports to SFT training data, XTuner, ATIF and a Hugging Face dataset.</p>
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2611.40591"><img src="https://img.shields.io/badge/arXiv-2611.40591-B31B1B?style=flat&amp;logo=arxiv&amp;logoColor=white&amp;labelColor=4B5563" alt="arXiv:2611.40591"></a>
+  <a href="https://huggingface.co/papers/2611.40591"><img src="https://img.shields.io/badge/HF_Daily_Paper-2611.40591-FFD21E?style=flat&amp;logo=huggingface&amp;logoColor=white&amp;labelColor=4B5563" alt="Hugging Face Daily Paper: 2611.40591"></a>
   <a href="#harnesses"><img src="https://img.shields.io/badge/Harnesses-8-00866F?style=flat&amp;labelColor=4B5563" alt="8 Harnesses"></a>
   <a href="#benchmarks"><img src="https://img.shields.io/badge/Benchmarks-7-00866F?style=flat&amp;labelColor=4B5563" alt="7 benchmark adapters"></a>
   <a href="https://pypi.org/project/roller-agent/"><img src="https://img.shields.io/pypi/v/roller-agent?style=flat&amp;labelColor=4B5563&amp;color=00866F" alt="PyPI version"></a>
@@ -21,11 +23,11 @@
 
 <p align="center">
   <strong>English</strong> · <a href="README_zh-CN.md">简体中文</a><br>
-  <a href="https://valen-team.github.io/roller/">Documentation</a> · <a href="https://valen-team.github.io/roller/start/getting-started/">Getting started</a> · <a href="https://valen-team.github.io/roller/start/cli-reference/">CLI reference</a> · <a href="https://valen-team.github.io/roller/cookbook/">Cookbook</a> · <a href="examples/README.en.md">Examples</a>
+  <a href="https://arxiv.org/abs/2611.40591">Technical Report</a> · <a href="https://huggingface.co/papers/2611.40591">HF Paper</a> · <a href="https://valen-team.github.io/roller/">Documentation</a> · <a href="https://valen-team.github.io/roller/start/getting-started/">Getting started</a> · <a href="https://valen-team.github.io/roller/start/cli-reference/">CLI reference</a> · <a href="https://valen-team.github.io/roller/cookbook/">Cookbook</a> · <a href="examples/README.en.md">Examples</a>
 </p>
 
 <p align="center">
-  More from Valen Team: <a href="https://github.com/Valen-Team/Valen">Valen-Decision</a>, a multimodal System One decision model
+  More from Valen Team: <a href="https://github.com/Valen-Team/Valen">Valen-Decision</a>, a multimodal System One decision model · <a href="https://github.com/Valen-Team/open-skydive">Open Skydive</a>, an interruptible desktop agent with speech, OCR and visual guidance
 </p>
 
 <p align="center">
@@ -123,6 +125,7 @@ Read the report, add `--redact-rules FILE` for what remains, and scan the folder
 
 ## News
 
+- **2026-11-30**: Published the technical report [Roller: Agent Trajectory Collection Across Models and Harnesses](https://arxiv.org/abs/2611.40591) ([PDF](https://arxiv.org/pdf/2611.40591) · [Hugging Face Daily Paper](https://huggingface.co/papers/2611.40591)), detailing wire-level call capture, compaction-aware SFT export and cross-harness benchmark grading.
 - **2026-11-30**: Roller 0.8.0. [`roller import`](https://valen-team.github.io/roller/traces/import/) reads native OpenCode and Pi sessions ([OpenCode walkthrough](examples/cookbook/opencode-local-import/README.md)), and Pi sessions with captured Calls export verified per-call SFT. Codex and OpenCode run single-agent task lists in remote sandboxes (`--sandbox-provider`), with a [quickstart](examples/cookbook/remote-sandbox-codex-opencode/README.md). Adds `roller doctor`, `roller bench report --json`, compaction window diagnostics (`window_break` and errors that name the Call and ACTF step), and contributor guides for Harnesses, bench adapters and sandbox providers.
 - **2026-11-27**: Roller 0.7.0. Adds the [Stirrup Harness](https://valen-team.github.io/roller/harnesses/stirrup-configuration/), remote sandbox execution for Claude Code (`--sandbox-provider`, optional `route_http`), the [VIALS](https://valen-team.github.io/roller/benches/vials/) and [ZeroBench](https://valen-team.github.io/roller/benches/zerobench/) bench adapters, OpenAI multimodal SFT records and `roller export --format xtuner`, `--training-files-only` compact runs, upgraded pinned versions across all eight Harnesses, and a decoupled layered module architecture.
 - **2026-11-20**: Roller 0.6.0. Adds [token-in, token-out collection](https://valen-team.github.io/roller/traces/token-ids/) (`--token-ids` with `--capture-calls`, plus `roller export --format tokens`) across all Harnesses, proxy translation for Claude Code and Codex (`--claude-chat-completions`, `--codex-chat-completions`), and an OpenCode WildClawBench cookbook recipe.
@@ -505,7 +508,8 @@ ruff format --check
 
 Roller is one of the open-source projects of [Valen Team](https://github.com/Valen-Team), which works on fast decision models, recursive self-improvement (RSI) and agents.
 
-[Valen-Decision](https://github.com/Valen-Team/Valen) is a multimodal System One decision model: text, images and video in; structured decision probabilities out. It comes in five sizes from 0.8B to 27B, answers bbox questions, and has a [web demo and free API](https://valen-team.github.io/).
+- [Valen-Decision](https://github.com/Valen-Team/Valen) ([arXiv:2612.19976](https://arxiv.org/abs/2612.19976) · [HF Paper](https://huggingface.co/papers/2612.19976) · [Docs](https://valen-team.github.io/docs/)) is a multimodal System One decision model: text, images and video in; structured decision probabilities out. It comes in five sizes from 0.8B to 27B, answers bbox questions, and has a [web demo and free API](https://valen-team.github.io/).
+- [Open Skydive](https://github.com/Valen-Team/open-skydive) ([Docs](https://valen-team.github.io/open-skydive/)) is an interruptible desktop agent with local speech recognition, OCR and visual guidance. Steer your desktop by voice or text, review clicks before they land, and move the pointer to take over.
 
 <a id="license-and-acknowledgements"></a>
 
@@ -519,15 +523,14 @@ Roller invokes the following third-party agent runtimes and benchmarks: OpenClaw
 
 ## Citation
 
-If you use Roller in your work, please cite this repository:
+If you use Roller in your work, please cite our technical report ([arXiv:2611.40591](https://arxiv.org/abs/2611.40591) · [HF Daily Paper](https://huggingface.co/papers/2611.40591)):
 
 ```bibtex
-@misc{roller,
-  author       = {{Valen Team}},
-  title        = {Roller},
-  howpublished = {GitHub - Valen-Team/Roller: Agent trajectory collection across models and Harnesses.},
-  note         = {GitHub repository},
-  year         = {2026},
-  url          = {https://github.com/Valen-Team/Roller}
+@article{valen2026roller,
+  title   = {Roller: Agent Trajectory Collection Across Models and Harnesses},
+  author  = {{Valen Team}},
+  journal = {arXiv preprint arXiv:2611.40591},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2611.40591}
 }
 ```
