@@ -26,11 +26,17 @@ def task_rows(
         paths.append(Path(configuration["tasks"]))
     for path in paths:
         try:
-            text = path.read_text(encoding="utf-8")
+            text = path.read_text(encoding="utf-8-sig")
         except OSError:
             continue
         try:
             payload = json.loads(text)
+            if (
+                path.suffix.lower() == ".json"
+                and isinstance(payload, dict)
+                and isinstance(payload.get("tasks"), list)
+            ):
+                payload = payload["tasks"]
             rows = payload if isinstance(payload, list) else [payload]
         except json.JSONDecodeError:
             try:
