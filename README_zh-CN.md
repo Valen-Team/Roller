@@ -9,6 +9,8 @@
 <p align="center">Roller 在你的 task 或 Benchmark 上运行 Claude Code、Codex、OpenClaw 等 8 种 Harness，完成各 sample 评分，也能导入本机已有的会话。每次 run 都可以导出为 SFT 训练数据、XTuner、ATIF 和 Hugging Face 数据集。</p>
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2611.40591"><img src="https://img.shields.io/badge/arXiv-2611.40591-B31B1B?style=flat&amp;logo=arxiv&amp;logoColor=white&amp;labelColor=4B5563" alt="arXiv:2611.40591"></a>
+  <a href="https://huggingface.co/papers/2611.40591"><img src="https://img.shields.io/badge/HF_Daily_Paper-2611.40591-FFD21E?style=flat&amp;logo=huggingface&amp;logoColor=white&amp;labelColor=4B5563" alt="Hugging Face Daily Paper: 2611.40591"></a>
   <a href="#harnesses"><img src="https://img.shields.io/badge/Harnesses-8-00866F?style=flat&amp;labelColor=4B5563" alt="8 种 Harness"></a>
   <a href="#benchmarks"><img src="https://img.shields.io/badge/Benchmarks-7-00866F?style=flat&amp;labelColor=4B5563" alt="7 个 Benchmark 适配器"></a>
   <a href="https://pypi.org/project/roller-agent/"><img src="https://img.shields.io/pypi/v/roller-agent?style=flat&amp;labelColor=4B5563&amp;color=00866F" alt="PyPI 版本"></a>
@@ -21,11 +23,11 @@
 
 <p align="center">
   <a href="README.md">English</a> · <strong>简体中文</strong><br>
-  <a href="https://valen-team.github.io/zh-Hans/roller/">文档</a> · <a href="https://valen-team.github.io/zh-Hans/roller/start/getting-started/">快速上手</a> · <a href="https://valen-team.github.io/zh-Hans/roller/start/cli-reference/">CLI 参数</a> · <a href="https://valen-team.github.io/zh-Hans/roller/cookbook/">Cookbook</a> · <a href="examples/README.md">示例</a>
+  <a href="https://arxiv.org/abs/2611.40591">技术报告</a> · <a href="https://huggingface.co/papers/2611.40591">HF Paper</a> · <a href="https://valen-team.github.io/zh-Hans/roller/">文档</a> · <a href="https://valen-team.github.io/zh-Hans/roller/start/getting-started/">快速上手</a> · <a href="https://valen-team.github.io/zh-Hans/roller/start/cli-reference/">CLI 参数</a> · <a href="https://valen-team.github.io/zh-Hans/roller/cookbook/">Cookbook</a> · <a href="examples/README.md">示例</a>
 </p>
 
 <p align="center">
-  Valen Team 的更多项目：<a href="https://github.com/Valen-Team/Valen/blob/main/README_zh.md">Valen-Decision</a>，多模态 System One 决策模型
+  Valen Team 的更多项目：<a href="https://github.com/Valen-Team/Valen/blob/main/README_zh.md">Valen-Decision</a>，多模态 System One 决策模型 · <a href="https://github.com/Valen-Team/open-skydive/blob/main/README.zh-CN.md">Open Skydive</a>，支持语音、OCR 与视觉引导的可打断桌面 Agent
 </p>
 
 <p align="center">
@@ -123,6 +125,7 @@ roller export runs/my-sessions                      # ATIF，Harbor 的轨迹格
 
 ## 最新动态
 
+- **2026-11-30**：发布技术报告 [Roller: Agent Trajectory Collection Across Models and Harnesses](https://arxiv.org/abs/2611.40591)（[PDF](https://arxiv.org/pdf/2611.40591) · [Hugging Face Daily Paper](https://huggingface.co/papers/2611.40591)），系统阐述了请求级轨迹捕获、压缩分段 SFT 导出以及跨 Harness Benchmark 评分架构。
 - **2026-11-30**：Roller 0.8.0。[`roller import`](https://valen-team.github.io/zh-Hans/roller/traces/import/) 支持导入 OpenCode 和 Pi 原生会话（[OpenCode 导入示例](examples/cookbook/opencode-local-import/README.md)），带有捕获 Calls 的 Pi 会话可导出逐次校验的 SFT。Codex 和 OpenCode 可在远程沙箱（`--sandbox-provider`）中运行单智能体 task 清单，并附[快速上手](examples/cookbook/remote-sandbox-codex-opencode/README.md)。新增 `roller doctor`、`roller bench report --json`、压缩窗口诊断（`window_break`，以及指明 Call 和 ACTF 步骤的报错），以及 Harness、bench 适配器和沙箱 provider 的贡献指南。
 - **2026-11-27**：Roller 0.7.0。新增 [Stirrup Harness](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/)、Claude Code 远程沙箱运行（`--sandbox-provider` 与可选 `route_http`）、[VIALS](https://valen-team.github.io/zh-Hans/roller/benches/vials/) 和 [ZeroBench](https://valen-team.github.io/zh-Hans/roller/benches/zerobench/) 适配、OpenAI 多模态 SFT 格式与 `roller export --format xtuner`、`--training-files-only` 精简留存模式，升级全部 8 种 Harness 固定版本，并完成内部模块的分层解耦重构。
 - **2026-11-20**：Roller 0.6.0。全量 Harness 支持 [token id 与 logprob 采集](https://valen-team.github.io/zh-Hans/roller/traces/token-ids/)（`--token-ids` 配合 `--capture-calls`，以及 `roller export --format tokens`），新增 Claude Code / Codex 代理协议转换（`--claude-chat-completions`、`--codex-chat-completions`）与 OpenCode WildClawBench Cookbook 示例。
@@ -505,7 +508,8 @@ ruff format --check
 
 Roller 是 [Valen Team · 万澜](https://github.com/Valen-Team)的开源项目之一。组织关注快速决策模型、递归自我改进（RSI）与 Agent 智能体。
 
-[Valen-Decision](https://github.com/Valen-Team/Valen/blob/main/README_zh.md) 是多模态 System One 决策模型：输入文本、图像和视频，输出结构化决策概率。覆盖 0.8B 到 27B 五个尺寸，支持 bbox 问题，并提供[在线体验和免费 API](https://valen-team.github.io/zh-Hans/)。
+- [Valen-Decision](https://github.com/Valen-Team/Valen/blob/main/README_zh.md)（[arXiv:2612.19976](https://arxiv.org/abs/2612.19976) · [HF Paper](https://huggingface.co/papers/2612.19976) · [文档](https://valen-team.github.io/zh-Hans/docs/)）是多模态 System One 决策模型：输入文本、图像和视频，输出结构化决策概率。覆盖 0.8B 到 27B 五个尺寸，支持 bbox 问题，并提供[在线体验和免费 API](https://valen-team.github.io/zh-Hans/)。
+- [Open Skydive](https://github.com/Valen-Team/open-skydive/blob/main/README.zh-CN.md)（[文档](https://valen-team.github.io/zh-Hans/open-skydive/)）是支持本地语音识别、OCR 与视觉引导的可打断桌面 Agent，可用语音或文字指挥桌面操作，点击前核对位置，移动鼠标随时接管。
 
 <a id="license-and-acknowledgements"></a>
 
@@ -519,15 +523,14 @@ Roller 调用以下第三方 Agent 运行时和 Benchmark：OpenClaw、Codex、C
 
 ## 引用
 
-如果你在工作中使用 Roller，请引用本仓库：
+如果你在工作中使用 Roller，请引用我们的技术报告（[arXiv:2611.40591](https://arxiv.org/abs/2611.40591) · [HF Daily Paper](https://huggingface.co/papers/2611.40591)）：
 
 ```bibtex
-@misc{roller,
-  author       = {{Valen Team}},
-  title        = {Roller},
-  howpublished = {GitHub - Valen-Team/Roller: Agent trajectory collection across models and Harnesses.},
-  note         = {GitHub repository},
-  year         = {2026},
-  url          = {https://github.com/Valen-Team/Roller}
+@article{valen2026roller,
+  title   = {Roller: Agent Trajectory Collection Across Models and Harnesses},
+  author  = {{Valen Team}},
+  journal = {arXiv preprint arXiv:2611.40591},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2611.40591}
 }
 ```
