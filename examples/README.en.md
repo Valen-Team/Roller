@@ -301,7 +301,7 @@ python examples/coverage/suite.py run --case data/txt/pi \
 python examples/coverage/suite.py check --case data/txt/pi
 ```
 
-Use `--case '*/pi' --exclude-case 'vision/*'` to select the 200 tasks without vision input. The 13 Simulator pairings that involve Pi have 52 tasks, selected with `--case 'simulators/pair/deepseek--*' --case 'simulators/pair/*--deepseek'`. Multi-turn conversations keep the session history and files; each Bash call starts its own shell.
+Use `--case '*/pi' --exclude-case 'vision/*'` to select the 200 tasks without vision input. The 13 Simulator pairings that involve Pi have 52 tasks, selected with `--case 'simulators/pair/pi--*' --case 'simulators/pair/*--pi'`. Multi-turn conversations keep the session history and files; each Bash call starts its own shell.
 
 ## Hermes: text, files and multi-turn tasks
 
