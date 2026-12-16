@@ -1,0 +1,3 @@
+{"schema_version":"roller.task/v1","id":"01_colour","prompt":"Name one primary colour. Reply with one word."}
+{"schema_version":"roller.task/v1","id":"02_sum","prompt":"What is 2 + 3? Reply with just the number."}
+{"schema_version":"roller.task/v1","id":"03_greeting","prompt":"Say hello in one short sentence."}

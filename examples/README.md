@@ -29,6 +29,7 @@ examples/
 ├── cookbook/                       实战案例
 │   ├── wildclawbench-open-models/  两个自部署模型采集 WildClawBench 的配置和命令
 │   ├── vials-stirrup/              Stirrup 采集并评分 VIALS 的配置和命令
+│   ├── token-ids-vllm/             vLLM 服务小模型，采集 token id 与 logprob 并导出 token 序列
 │   ├── zerobench-claude-code/      Claude Code 在远程 sandbox 采集 ZeroBench 的配置和命令
 │   ├── remote-sandbox-codex-opencode/  Codex 与 OpenCode 在远程 sandbox 运行同一 task 清单
 │   ├── opencode-local-import/      离线导入合成的 OpenCode SQLite 会话
@@ -423,6 +424,7 @@ roller collect \
 | --- | --- |
 | [wildclawbench-open-models](cookbook/wildclawbench-open-models/README.md) | 两个自部署模型在 WildClawBench 上采集、评分，并发布为 Hugging Face 数据集 |
 | [vials-stirrup](cookbook/vials-stirrup/README.md) | Stirrup 用 `code_exec`、`view_image` 和 `finish` 回答 161 道 VIALS 科学图像问答，报告 pass^3、avg@3 和 pass@3 |
+| [token-ids-vllm](cookbook/token-ids-vllm/README.md) | 用 vLLM 服务小模型，采集任务的 token id 和 logprob，并导出拼接后的 token 序列 |
 | [zerobench-claude-code](cookbook/zerobench-claude-code/README.md) | Claude Code 在无出网 sandbox 中回答 ZeroBench 问题，报告 avg@k 和 pass@k |
 | [remote-sandbox-codex-opencode](cookbook/remote-sandbox-codex-opencode/README.md) | Codex 与 OpenCode 在远程 sandbox 运行同一条单 agent task：copy 模式的文本输入、一个预期输出文件、两条 dry-run 命令，以及输出与轨迹的位置 |
 | [opencode-local-import](cookbook/opencode-local-import/README.md) | 生成包含一条合成会话的 OpenCode SQLite 数据库，预览导入、验证重复导入并导出 ATIF |
