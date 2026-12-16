@@ -29,6 +29,7 @@ examples/
 ├── cookbook/                       Real-run walkthroughs
 │   ├── wildclawbench-open-models/  Config and commands for two self-hosted models collecting WildClawBench
 │   ├── vials-stirrup/              Config and commands for Stirrup collecting and grading VIALS
+│   ├── token-ids-vllm/             vLLM serving a small model to collect token ids and export token sequences
 │   ├── zerobench-claude-code/      Config and commands for Claude Code collecting ZeroBench in a remote sandbox
 │   ├── remote-sandbox-codex-opencode/  Codex and OpenCode running the same task list in a remote sandbox
 │   ├── opencode-local-import/      Offline import of a synthetic OpenCode SQLite session
@@ -300,7 +301,7 @@ python examples/coverage/suite.py run --case data/txt/pi \
 python examples/coverage/suite.py check --case data/txt/pi
 ```
 
-Use `--case '*/pi' --exclude-case 'vision/*'` to select the 200 tasks without vision input. The 13 Simulator pairings that involve Pi have 52 tasks, selected with `--case 'simulators/pair/pi--*' --case 'simulators/pair/*--pi'`. Multi-turn conversations keep the session history and files; each Bash call starts its own shell.
+Use `--case '*/pi' --exclude-case 'vision/*'` to select the 200 tasks without vision input. The 13 Simulator pairings that involve Pi have 52 tasks, selected with `--case 'simulators/pair/deepseek--*' --case 'simulators/pair/*--deepseek'`. Multi-turn conversations keep the session history and files; each Bash call starts its own shell.
 
 ## Hermes: text, files and multi-turn tasks
 
@@ -426,6 +427,7 @@ The model configuration declares image support; the service and the model must a
 | --- | --- |
 | [wildclawbench-open-models](cookbook/wildclawbench-open-models/README.md) | Two self-hosted models collected and graded on WildClawBench, then published as a Hugging Face dataset |
 | [vials-stirrup](cookbook/vials-stirrup/README.md) | Stirrup answers 161 VIALS scientific image questions with `code_exec`, `view_image` and `finish`, and reports pass^3, avg@3 and pass@3 |
+| [token-ids-vllm](cookbook/token-ids-vllm/README.md) | Serve a small open model with vLLM, collect token ids and logprobs with `--capture-calls --token-ids`, and export joined token sequences |
 | [zerobench-claude-code](cookbook/zerobench-claude-code/README.md) | Claude Code answers ZeroBench questions in a sandbox with no outbound network, and reports avg@k and pass@k |
 | [remote-sandbox-codex-opencode](cookbook/remote-sandbox-codex-opencode/README.md) | Codex and OpenCode run the same single-agent task in a remote sandbox: copy-mode text input, one expected output file, two dry-run commands, and where outputs and trajectories go |
 | [opencode-local-import](cookbook/opencode-local-import/README.md) | Builds an OpenCode SQLite database with one synthetic session, previews the import, checks a repeated import and exports ATIF |
