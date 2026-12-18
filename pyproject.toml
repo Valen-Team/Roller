@@ -59,6 +59,7 @@ packages = ["src/roller"]
 include = [
   "/src",
   "/tests",
+  "/providers/rock",
   "/examples/tasks",
   "/examples/config",
   "/examples/benchmarks",
@@ -117,3 +118,4 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["providers/rock"]
