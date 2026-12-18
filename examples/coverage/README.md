@@ -185,7 +185,7 @@ Resume 审计调用 Collector 的样本复用判定，不启动容器，也不�
 - Hermes 首版固定启用 `terminal`、`file`，不启用视觉工具；其视觉组记录当前尚未支持的视觉输入，不能作为要求全部通过的验收组。构建与限制见 [Hermes 指南](https://valen-team.github.io/zh-Hans/roller/harnesses/hermes-configuration/)。
 - DeepSeek 使用官方 `sdk-minimal`，提供持久化 Bash，视觉验收不在首版范围内；见 [DeepSeek 指南](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/)。
 - OpenCode 首版支持文本与文件工具，视觉组记录暂不支持的验收范围；见 [OpenCode 指南](https://valen-team.github.io/zh-Hans/roller/harnesses/opencode-configuration/)。
-- 携带 base64 字节的 image 工具结果导出为 `<image>` 占位符和顶层 `images`（见 [SFT 数据格式](https://valen-team.github.io/zh-Hans/roller/traces/sft-format/)）；OpenCode 等在 ACTF 层即拒绝附件的 Harness 仍会失败，需结合 raw、ACTF 和错误信息定位原因。文本模型的视觉失败不能直接作为文件传输失败的证据。
+- 携带 base64 字节的 image 工具结果导出为标准 OpenAI `content` 列表中的 `image_url` 块（见 [SFT 数据格式](https://valen-team.github.io/zh-Hans/roller/traces/sft-format/)）；OpenCode 等在 ACTF 层即拒绝附件的 Harness 仍会失败，需结合 raw、ACTF 和错误信息定位原因。文本模型的视觉失败不能直接作为文件传输失败的证据。
 - Context/skill 任务显式要求读取注入文件，用于测试可访问性和 capture 策略。`context/none` 不可 Resume 属于预期行为。
 - `bench/file_grader` 使用内嵌 Python 标准库评分，不依赖外部 benchmark；当前未与 Simulator 组合。输入场景与全部 Simulator 配对之间未构建完整的笛卡尔积。
 

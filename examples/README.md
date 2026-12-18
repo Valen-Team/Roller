@@ -9,7 +9,7 @@
 | 验证模型服务、Harness 和轨迹采集能否正常运行 | [基础 Task 清单](#基础-task-清单)：4 条文本、文件、Context 和多轮任务 |
 | 检查不同输入形式和 Harness 组合的功能 | [Coverage 功能测试](#coverage-功能测试)：按场景选择任务，附离线校验和结果验收 |
 | 通过一条命令导出、运行并汇总 benchmark | [Benchmark 一键运行](#benchmark-一键运行)：QwenClawBench 脚本与 YAML 运行配置 |
-| 参照一次完整的真实运行 | [实战案例](cookbook/wildclawbench-open-models/README.md)：两个自部署模型在 WildClawBench 上采集、评分，并发布为 Hugging Face 数据集 |
+| 参照一次完整的真实运行 | [实战案例](cookbook/wildclawbench-open-models/README.md)：四个自部署模型在 WildClawBench 上采集、评分，并发布为 Hugging Face 数据集 |
 
 以下命令均在 Roller 项目根目录下执行。
 
@@ -27,7 +27,7 @@ examples/
 │   ├── negative/                   预期拒绝的输入
 │   └── suite.py                    列表、校验、分组运行与验收
 ├── cookbook/                       实战案例
-│   ├── wildclawbench-open-models/  两个自部署模型采集 WildClawBench 的配置和命令
+│   ├── wildclawbench-open-models/  四个自部署模型采集 WildClawBench 的配置和命令
 │   ├── vials-stirrup/              Stirrup 采集并评分 VIALS 的配置和命令
 │   ├── token-ids-vllm/             vLLM 服务小模型，采集 token id 与 logprob 并导出 token 序列
 │   ├── zerobench-claude-code/      Claude Code 在远程 sandbox 采集 ZeroBench 的配置和命令
@@ -42,6 +42,7 @@ examples/
 ├── config/
 │   ├── openclaw/
 │   │   ├── models.json
+│   │   ├── models-local-vllm.json
 │   │   ├── models-reasoning.json
 │   │   └── models-multimodal.json
 │   ├── codex/
@@ -178,6 +179,7 @@ set +a
 | Harness | 文件 | 用途 |
 | --- | --- | --- |
 | OpenClaw | `config/openclaw/models.json` | 最小文本模型；model ref 为 `my-openai-proxy/my-model` |
+| OpenClaw | `config/openclaw/models-local-vllm.json` | 本机或内网自部署 vLLM OpenAI 兼容端点示例 |
 | OpenClaw | `config/openclaw/models-reasoning.json` | GPT Responses 与 Chat Completions reasoning 模型 |
 | OpenClaw | `config/openclaw/models-multimodal.json` | 声明 `text` + `image` 输入能力 |
 | Codex | `config/codex/config.toml.example` | 可选的原生 `config.toml`；展示 verbosity 和自定义 MCP 写法 |
@@ -205,7 +207,7 @@ set +a
 | `03_user_memory_context` | `USER.md` + `MEMORY.md` | Context 注入和 capture |
 | `04_multi_turn` | 两条 `messages` | 同一 Agent session 的预定义多轮 |
 
-这四条 task 可由七种 Harness 运行，可用于检查运行环境。
+这四条 task 可由七种多轮交互式 Harness 运行，可用于检查运行环境。
 
 ## OpenClaw：基础采集
 
@@ -237,7 +239,7 @@ roller collect \
 
 ## Codex：运行相同 Task
 
-服务必须支持 Responses 协议，且本地已构建 `roller-codex:0.172.0`：
+服务必须支持 Responses 协议，并可使用预构建镜像 `ghcr.io/valen-team/roller-codex:0.172.0`（或本地构建的同名镜像）：
 
 ```bash
 roller collect \
@@ -422,7 +424,7 @@ roller collect \
 
 | 案例 | 内容 |
 | --- | --- |
-| [wildclawbench-open-models](cookbook/wildclawbench-open-models/README.md) | 两个自部署模型在 WildClawBench 上采集、评分，并发布为 Hugging Face 数据集 |
+| [wildclawbench-open-models](cookbook/wildclawbench-open-models/README.md) | 四个自部署模型在 WildClawBench 上采集、评分，并发布为 Hugging Face 数据集 |
 | [vials-stirrup](cookbook/vials-stirrup/README.md) | Stirrup 用 `code_exec`、`view_image` 和 `finish` 回答 161 道 VIALS 科学图像问答，报告 pass^3、avg@3 和 pass@3 |
 | [token-ids-vllm](cookbook/token-ids-vllm/README.md) | 用 vLLM 服务小模型，采集任务的 token id 和 logprob，并导出拼接后的 token 序列 |
 | [zerobench-claude-code](cookbook/zerobench-claude-code/README.md) | Claude Code 在无出网 sandbox 中回答 ZeroBench 问题，报告 avg@k 和 pass@k |

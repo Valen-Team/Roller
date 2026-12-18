@@ -122,7 +122,7 @@ The collection script uses one model per invocation.
 export MODEL=glm-5.3-flash
 export MODEL_BASE=http://localhost:8000/v1
 export DEEPSEEK_API_KEY=not-required
-export DEEPSEEK_IMAGE=roller-wildclaw-deepseek:1.3-deepseek0.1.5rc1
+export DEEPSEEK_IMAGE=roller-wildclaw-deepseek:1.3-deepseek0.2.2rc2
 ./collect-deepseek.sh --dry-run
 ./collect-deepseek.sh
 ```
@@ -136,14 +136,14 @@ Pass `--deepseek-max-steps` to set a per-turn step limit for the batch.
 ## OpenCode
 
 Use a streaming Chat Completions endpoint with tool-call and image support.
-Build the WildClawBench task image with OpenCode 1.18.30, then run one model
+Build the WildClawBench task image with OpenCode 1.19.6, then run one model
 per invocation:
 
 ```bash
 docker build --platform linux/amd64 \
   --build-arg BASE_IMAGE=ghcr.io/valen-team/roller-wildclaw-base:1.3-clean.1 \
-  -t roller-wildclaw-opencode:1.3-opencode1.18.30 ../../../docker/opencode
-export OPENCODE_IMAGE=roller-wildclaw-opencode:1.3-opencode1.18.30
+  -t roller-wildclaw-opencode:1.3-opencode1.19.6 ../../../docker/opencode
+export OPENCODE_IMAGE=roller-wildclaw-opencode:1.3-opencode1.19.6
 export MODEL=glm-5.3-flash
 export MODEL_BASE=http://localhost:8000/v1
 export OPENAI_API_KEY=not-required
