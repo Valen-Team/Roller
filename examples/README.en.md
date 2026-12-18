@@ -9,7 +9,7 @@ This folder holds configuration templates, tasks and run commands. Installation,
 | Check that the model service, the Harness and trajectory collection work | [Basic tasks](#basic-tasks): four tasks covering text, files, Context and multiple turns |
 | Test features across input forms and Harnesses | [Coverage tests](#coverage-tests): pick tasks by scenario, with offline validation and result checks |
 | Export, run and summarize a benchmark with one command | [Run a benchmark with one command](#run-a-benchmark-with-one-command): the QwenClawBench script and YAML run configurations |
-| Follow a complete real run | [Cookbook](cookbook/wildclawbench-open-models/README.md): two self-hosted models collected and graded on WildClawBench, then published as a Hugging Face dataset |
+| Follow a complete real run | [Cookbook](cookbook/wildclawbench-open-models/README.md): four self-hosted models collected and graded on WildClawBench, then published as a Hugging Face dataset |
 
 Run every command below from the root of the Roller project.
 
@@ -27,7 +27,7 @@ examples/
 │   ├── negative/                   Inputs that are expected to be rejected
 │   └── suite.py                    Listing, validation, grouped runs and checks
 ├── cookbook/                       Real-run walkthroughs
-│   ├── wildclawbench-open-models/  Config and commands for two self-hosted models collecting WildClawBench
+│   ├── wildclawbench-open-models/  Config and commands for four self-hosted models collecting WildClawBench
 │   ├── vials-stirrup/              Config and commands for Stirrup collecting and grading VIALS
 │   ├── token-ids-vllm/             vLLM serving a small model to collect token ids and export token sequences
 │   ├── zerobench-claude-code/      Config and commands for Claude Code collecting ZeroBench in a remote sandbox
@@ -42,6 +42,7 @@ examples/
 ├── config/
 │   ├── openclaw/
 │   │   ├── models.json
+│   │   ├── models-local-vllm.json
 │   │   ├── models-reasoning.json
 │   │   └── models-multimodal.json
 │   ├── codex/
@@ -181,6 +182,7 @@ set +a
 | Harness | File | Purpose |
 | --- | --- | --- |
 | OpenClaw | `config/openclaw/models.json` | A minimal text model; the model ref is `my-openai-proxy/my-model` |
+| OpenClaw | `config/openclaw/models-local-vllm.json` | Self-hosted vLLM OpenAI-compatible endpoint template |
 | OpenClaw | `config/openclaw/models-reasoning.json` | Reasoning models over GPT Responses and Chat Completions |
 | OpenClaw | `config/openclaw/models-multimodal.json` | Declares `text` + `image` input |
 | Codex | `config/codex/config.toml.example` | An optional native `config.toml`; shows verbosity and a custom MCP entry |
@@ -208,7 +210,7 @@ Each line of [`tasks/tasks.jsonl`](tasks/tasks.jsonl) is one task:
 | `03_user_memory_context` | `USER.md` + `MEMORY.md` | Context injection and capture |
 | `04_multi_turn` | Two `messages` | Predefined turns in the same Agent session |
 
-All seven Harnesses can run these four tasks, so they work as a check of the runtime environment.
+Seven interactive Harnesses can run these four tasks, so they work as a check of the runtime environment.
 
 ## OpenClaw: basic collection
 
@@ -240,7 +242,7 @@ roller collect \
 
 ## Codex: the same tasks
 
-The service must support the Responses protocol, and `roller-codex:0.172.0` must be built locally:
+The service must support the Responses protocol and uses `ghcr.io/valen-team/roller-codex:0.172.0` (or a local build):
 
 ```bash
 roller collect \
@@ -425,7 +427,7 @@ The model configuration declares image support; the service and the model must a
 
 | Example | What it covers |
 | --- | --- |
-| [wildclawbench-open-models](cookbook/wildclawbench-open-models/README.md) | Two self-hosted models collected and graded on WildClawBench, then published as a Hugging Face dataset |
+| [wildclawbench-open-models](cookbook/wildclawbench-open-models/README.md) | Four self-hosted models collected and graded on WildClawBench, then published as a Hugging Face dataset |
 | [vials-stirrup](cookbook/vials-stirrup/README.md) | Stirrup answers 161 VIALS scientific image questions with `code_exec`, `view_image` and `finish`, and reports pass^3, avg@3 and pass@3 |
 | [token-ids-vllm](cookbook/token-ids-vllm/README.md) | Serve a small open model with vLLM, collect token ids and logprobs with `--capture-calls --token-ids`, and export joined token sequences |
 | [zerobench-claude-code](cookbook/zerobench-claude-code/README.md) | Claude Code answers ZeroBench questions in a sandbox with no outbound network, and reports avg@k and pass@k |
