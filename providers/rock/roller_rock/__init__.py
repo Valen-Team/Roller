@@ -159,13 +159,24 @@ class RockProvider:
                 return RockSandbox(self, instance_id, version)
             time.sleep(min(1, remaining(deadline)))
 
-    def remove(self, instance_id):
+    def _parse_receipt(self, instance_id):
         scope, sandbox_id, uncertain_until = instance_id.split(":")
         if scope != self._scope:
             raise ValueError(
                 "Restore the original ROCK_BASE_URL and ROCK_DEFAULT_CLUSTER to clean up this run"
             )
-        self.destroy(sandbox_id, int(uncertain_until))
+        return sandbox_id, int(uncertain_until)
+
+    def is_removed(self, instance_id):
+        """Check a recorded allocation without attempting another cleanup."""
+        sandbox_id, _ = self._parse_receipt(instance_id)
+        try:
+            return self._status(sandbox_id).get("state") == "deleted"
+        except _MissingSandbox:
+            return True
+
+    def remove(self, instance_id):
+        self.destroy(*self._parse_receipt(instance_id))
 
     def destroy(self, instance_id, uncertain_until=0):
         for delay in (0, 0.25, 0.5, 1, 2):

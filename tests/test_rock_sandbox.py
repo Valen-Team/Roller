@@ -166,6 +166,9 @@ def test_rock_lifecycle(rock, tmp_path):
     box.close()
     gateway.state = "missing"
     box.close()
+    assert run.provider.is_removed(record["instance_id"])
+    gateway.state = "stopped"
+    assert not run.provider.is_removed(record["instance_id"])
     assert gateway.routes.count("delete") == 1
 
 
@@ -392,6 +395,8 @@ def test_rock_live(tmp_path):
     run = SandboxRun(tmp_path, target, provider)
     box = run.create("smoke", lifetime=300, timeout=120)
     try:
+        receipt = json.loads((tmp_path / ".sandbox-resources/smoke.json").read_text())
+        assert not provider.is_removed(receipt["instance_id"])
         source = tmp_path / "source"
         source.mkdir()
         (source / "data").write_bytes(b"\x00\xff")
@@ -407,3 +412,4 @@ def test_rock_live(tmp_path):
         assert (tmp_path / "output/data").read_bytes() == b"\x00\xff"
     finally:
         run.close("smoke", box)
+    assert provider.is_removed(receipt["instance_id"])

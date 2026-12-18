@@ -78,8 +78,24 @@ describes the expected output and the OpenCode equivalent. Keep
 ## Tests
 
 Install test dependencies with `python -m pip install -e '.[test]'`.
-`python -m pytest tests/test_rock_sandbox.py` uses a fake gateway and executes
-the command and file helpers locally. To exercise a configured gateway, set
+Run `python -m pytest tests/test_rock_sandbox.py tests/test_rock_integration.py`
+to exercise the helpers locally and run the collector against a loopback HTTP
+gateway. The integration test simulates an image pull failure and verifies
+that the CLI records the image digest and releases the allocation.
+
+To exercise a configured gateway, set
 `ROCK_TEST_IMAGE` to a prepared image digest and run
 `python -m pytest tests/test_rock_sandbox.py -k live`. This creates one real
 sandbox and releases it after the test. No model endpoint is needed.
+
+For a full collection test, use a fresh output directory and a ROCK image
+with Codex CLI 0.172.0 and the collector's Roller version installed.
+
+```bash
+python scripts/test_codex_sandbox_e2e.py --provider rock \
+  --template "$ROCK_IMAGE" --output runs/rock-codex-e2e
+```
+
+This starts two real sandboxes and runs a deterministic model fixture in each.
+It checks a successful turn and a deliberate 50-second timeout, including
+recovered output, traces, captured calls, token IDs, and sandbox deletion.
