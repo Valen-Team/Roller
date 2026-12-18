@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Run the pinned Codex CLI in E2B against a deterministic model fixture.
+"""Run the pinned Codex CLI in E2B or ROCK against a deterministic model fixture.
 
-Set E2B_API_KEY on the collector. Pass --wheel to build and remove a private
+For E2B, set E2B_API_KEY on the collector. Pass --wheel to build and remove a private
 template from docker/codex/Dockerfile and the checkout's Roller wheel, or pass
 --template to use one that already includes them.
+
+For ROCK, install providers/rock, configure ROCK_BASE_URL and pass
+--provider rock --template IMAGE@sha256:DIGEST with a prepared Codex image.
 """
 
 import argparse
@@ -135,9 +138,24 @@ def start_model(port):
     raise RuntimeError("sandbox model fixture did not start")
 
 
-def run_case(directory, template, port, *, timeout_case):
+def verify_removal(provider, instance_id):
+    if provider == "rock":
+        from roller.sandbox import load_sandbox_provider
+
+        assert load_sandbox_provider("rock").is_removed(instance_id), (
+            "ROCK still reports an allocated sandbox"
+        )
+        return
     from e2b import Sandbox, SandboxNotFoundException
 
+    try:
+        Sandbox.get_info(instance_id, request_timeout=20)
+    except SandboxNotFoundException:
+        return
+    raise AssertionError("E2B still reports an allocated sandbox")
+
+
+def run_case(directory, template, port, *, provider, timeout_case):
     from roller.capture import read_jsonl
 
     label = "timeout" if timeout_case else "success"
@@ -195,7 +213,7 @@ def run_case(directory, template, port, *, timeout_case):
         "--timeout",
         "50" if timeout_case else "90",
         "--sandbox-provider",
-        "e2b",
+        provider,
         "--sandbox-template",
         template,
         "--codex-api-base",
@@ -225,21 +243,21 @@ def run_case(directory, template, port, *, timeout_case):
             time.sleep(0.1)
     assert len(sandbox_ids) == 1
     assert not list(resources.glob("*.json"))
-    try:
-        Sandbox.get_info(sandbox_ids.pop(), request_timeout=20)
-    except SandboxNotFoundException:
-        print(f"{label}: E2B confirmed the allocated sandbox was removed", flush=True)
-    else:
-        raise AssertionError("E2B still reports an allocated sandbox")
+    verify_removal(provider, sandbox_ids.pop())
+    print(
+        f"{label}: {provider} confirmed the allocated sandbox was removed", flush=True
+    )
     assert process.returncode == int(timeout_case)
 
     (trace,) = run.rglob("trace.jsonl")
     sample = trace.parent
     info = json.loads((sample / "info.json").read_text())
     assert info["status"] == ("timeout" if timeout_case else "ok"), info
-    assert info["provenance"]["sandbox_provider"] == "e2b"
+    assert info["provenance"]["sandbox_provider"] == provider
     assert info["provenance"]["sandbox_template"] == template
     assert info["provenance"]["sandbox_version"]
+    if provider == "rock":
+        assert info["provenance"]["sandbox_version"] == template.rsplit("@", 1)[1]
     assert info["provenance"]["codex_version"] == "codex-cli 0.172.0"
     assert info["provenance"]["input_manifest_digest"]
     assert info["provenance"]["context_manifest_digest"]
@@ -309,6 +327,7 @@ def acceptance_template(wheel):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("e2b", "rock"), default="e2b")
     templates = parser.add_mutually_exclusive_group()
     templates.add_argument("--template")
     templates.add_argument("--wheel", type=Path)
@@ -320,13 +339,15 @@ def main():
         ThreadingHTTPServer(("127.0.0.1", args.serve), Model).serve_forever()
     elif args.start is not None:
         start_model(args.start)
+    elif args.provider == "rock" and not args.template:
+        parser.error("ROCK requires --template IMAGE@sha256:DIGEST")
     elif not (args.template or args.wheel) or args.output is None:
         parser.error("pass --template or --wheel, and --output")
     else:
         directory = args.output.resolve()
         directory.mkdir(parents=True, exist_ok=True)
         # This copy serves only the collector's logprobs probe. Each task
-        # starts its own model fixture inside its E2B sandbox at the same URL.
+        # starts its own model fixture inside its sandbox at the same URL.
         template = (
             acceptance_template(args.wheel)
             if args.wheel
@@ -344,6 +365,7 @@ def main():
                         directory,
                         name,
                         host_model.server_port,
+                        provider=args.provider,
                         timeout_case=timeout_case,
                     )
             finally:

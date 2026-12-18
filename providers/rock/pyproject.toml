@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "roller-rock"
+version = "0.1.0"
+description = "Alibaba ROCK sandbox provider for Roller"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+dependencies = ["roller-agent>=0.8.0"]
+
+[project.entry-points."roller.sandbox_providers"]
+rock = "roller_rock:RockProvider"

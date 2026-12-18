@@ -261,6 +261,8 @@ Stirrup 每个 task 运行一条 prompt，需要 Python 3.12 及以上和 `stirr
 
 rollout 在 Docker 容器中运行。DeepSeek Harness 还可以在 E2B 沙箱里运行 WildClawBench：安装 `roller-agent[e2b]` 并传入 `--sandbox-provider e2b --sandbox-template NAME`，见 [DeepSeek 指南](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/#在-e2b-上运行-wildclawbench)。Stirrup 也可以用远程沙箱：provider 包在 `roller.sandbox_providers` entry point 下注册，`--sandbox-provider NAME --sandbox-template NAME` 选定它和它的环境；agent 留在 Roller 进程里，沙箱执行它的命令。Claude Code 同样支持远程沙箱，在沙箱内直接启动模板挂载的 CLI（可通过 `--claude-sandbox-binary` 指定路径）。无外网出口的沙箱无法直连本地代理，provider 可选的 `route_http` 会经由沙箱 API 将 CLI 请求转回采集宿主机上的请求记录代理，`--wire-trace full`、`--capture-calls` 和 `--token-ids` 产出的文件与 Docker 模式一致。
 
+使用 [Alibaba ROCK 沙箱](providers/rock/README.md)时，在仓库根目录用采集端的 Python 环境执行 `python -m pip install -e ./providers/rock`。设置 `ROCK_BASE_URL`，如需鉴权再设置 `ROCK_API_KEY`。采集时传入 `--sandbox-provider rock --sandbox-template 镜像名@sha256:摘要`，镜像需预装对应的 Harness 和相同版本的 Roller，沙箱需能访问模型端点。在 ROCK 上运行 Claude Code 时，需指定 `--wire-trace off`，并使用沙箱能直连的 Messages 端点。
+
 Codex 和 OpenCode 可以在远程沙箱中运行单智能体 task 清单。使用 E2B 时，运行 `python -m pip install 'roller-agent[e2b]'`。采集时使用 `--harness codex` 或 `--harness opencode`，加上 `--sandbox-provider NAME --sandbox-template NAME`，显式声明的输入需设置 `files.input_mode` 为 `copy`。Codex 模板需提供 `codex`，并在 Python 路径安装与采集端相同版本的 Roller；OpenCode 模板按 [docker/opencode/README.md](docker/opencode/README.md) 构建。[远程沙箱快速上手](examples/cookbook/remote-sandbox-codex-opencode/README.md) 用两种 Harness 运行同一条 task。请求记录器在沙箱内启动，可借助 provider 的可选 `route_http` 访问模型端点。采集 token ID 时，将 `--capture-calls --codex-chat-completions --token-ids` 与能返回 token ID 且采集端可探测的 Chat Completions 端点一起使用。
 
 各 Harness 的指南：[OpenClaw](https://valen-team.github.io/zh-Hans/roller/harnesses/openclaw-configuration/) · [Codex](https://valen-team.github.io/zh-Hans/roller/harnesses/codex-configuration/) · [Claude Code](https://valen-team.github.io/zh-Hans/roller/harnesses/claude-code-configuration/) · [Hermes](https://valen-team.github.io/zh-Hans/roller/harnesses/hermes-configuration/) · [OpenCode](https://valen-team.github.io/zh-Hans/roller/harnesses/opencode-configuration/) · [DeepSeek](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/) · [Pi Agent](https://valen-team.github.io/zh-Hans/roller/harnesses/pi-configuration/) · [Stirrup](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/)。
@@ -344,7 +346,7 @@ runs/quickstart/
 
 ## 架构
 
-Roller 以单个宿主机进程运行。Collector 并行调度 rollout，并为每个 rollout 启动一个 Docker 容器或 E2B 沙箱。在其中，Harness 运行时在包含声明输入和 Context 的工作区中执行 Agent 循环。根据 Harness 类型和 `--wire-trace` 设置，模型请求或经由 Roller 的请求代理记录后转发，或直接发送至模型 API。最后一轮结束后，Roller 回收原生 session 和输出目录，由轨迹转换器将 sample 写入运行目录。`roller import` 把本机会话交给同一套转换器，不启动容器。
+Roller 以单个宿主机进程运行。Collector 并行调度 rollout，并为每个 rollout 启动一个 Docker 容器或远程沙箱。在其中，Harness 运行时在包含声明输入和 Context 的工作区中执行 Agent 循环。根据 Harness 类型和 `--wire-trace` 设置，模型请求或经由 Roller 的请求代理记录后转发，或直接发送至模型 API。最后一轮结束后，Roller 回收原生 session 和输出目录，由轨迹转换器将 sample 写入运行目录。`roller import` 把本机会话交给同一套转换器，不启动容器。
 
 <p align="center">
   <a href="assets/diagrams/architecture-zh-light.svg"><picture>
