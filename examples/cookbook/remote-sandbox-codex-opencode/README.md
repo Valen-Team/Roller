@@ -30,6 +30,12 @@ For E2B, install the `e2b` extra instead, in Python 3.11 or later:
 A provider package registered under the `roller.sandbox_providers` entry point
 works the same way; `roller doctor` lists the providers it finds.
 
+For [Alibaba ROCK](../../../providers/rock/README.md), run
+`python -m pip install -e ./providers/rock` in the same environment. Set
+`ROCK_BASE_URL` and any required `ROCK_API_KEY`, then replace
+`--sandbox-provider e2b` with `--sandbox-provider rock` and use prepared image
+references pinned by SHA-256 digest as the templates below.
+
 ## Dry run
 
 A dry run checks the task list and the options and prints the plan. It starts
