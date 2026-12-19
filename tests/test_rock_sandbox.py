@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import os
 import subprocess
 import sys
+import time
 from email.parser import BytesParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -268,6 +270,11 @@ def test_rock_command_and_timeout(rock, tmp_path):
     assert "a b" not in gateway.calls[-1][1]["command"]
     with pytest.raises(subprocess.TimeoutExpired):
         box.run(["sleep", "30"], timeout=0.05)
+    missing = box.run([str(tmp_path / "missing-binary")], timeout=5)
+    assert missing.returncode == 127
+    assert missing.stderr
+    not_exec = box.run([str(tmp_path)], timeout=5)
+    assert not_exec.returncode == 126
 
 
 def test_rock_process(rock, tmp_path):
@@ -381,6 +388,82 @@ def test_rock_records_pending_box_before_polling(rock, tmp_path, monkeypatch):
     assert gateway.routes == ["start_async", "get_status", "get_status"]
     run.abort()
     assert gateway.state == "deleted"
+
+
+def test_rock_timeouts_avoid_rollout_timeout_error(rock, tmp_path, monkeypatch):
+    from roller_rock.sandbox import _POLL, remaining
+
+    run, gateway = rock
+    box = run.create("sample", 60, 10)
+    with pytest.raises(RuntimeError, match="ROCK operation timed out"):
+        remaining(0)
+
+    dispatch = gateway.dispatch
+
+    delay = 0.0
+
+    def stall_poll(route, instance_id, data):
+        if _POLL in data.get("command", []):
+            if delay:
+                time.sleep(delay)
+            raise TimeoutError("socket timed out")
+        return dispatch(route, instance_id, data)
+
+    monkeypatch.setattr(gateway, "dispatch", stall_poll)
+    process = box.spawn(["sleep", "30"], log_path=tmp_path / "poll.log")
+    with pytest.raises(
+        http.client.HTTPException, match="ROCK execute timed out"
+    ) as exc:
+        process.wait(timeout=60)
+    assert not isinstance(exc.value, TimeoutError)
+    delay = 0.02
+    with pytest.raises(subprocess.TimeoutExpired):
+        process.wait(timeout=0.01)
+    monkeypatch.setattr(gateway, "dispatch", dispatch)
+    process.kill()
+
+
+def test_rock_cleanup_failures_do_not_mask_errors(rock, tmp_path, monkeypatch):
+    from roller_rock.sandbox import _START
+
+    run, _ = rock
+    box = run.create("sample", 60, 10)
+    execute = box._execute
+
+    def broken_cleanup(argv, **options):
+        if argv[0] in ("rm", "touch"):
+            raise ConnectionResetError("cleanup lost")
+        if _START in argv or argv[0] == "tar":
+            raise RuntimeError("primary failure")
+        return execute(argv, **options)
+
+    monkeypatch.setattr(box, "_execute", broken_cleanup)
+    with pytest.raises(RuntimeError, match="primary failure"):
+        box.spawn(["true"], log_path=tmp_path / "spawn.log")
+    with pytest.raises(RuntimeError, match="primary failure"):
+        box.download(str(tmp_path), tmp_path / "out", contents=True, timeout=5)
+
+    def fail_post_exit_rm(argv, **options):
+        if argv[:2] == ["rm", "-rf"]:
+            raise ConnectionResetError("rm failed")
+        return execute(argv, **options)
+
+    monkeypatch.setattr(box, "_execute", fail_post_exit_rm)
+    done = box.spawn(["true"], log_path=tmp_path / "done.log")
+    assert done.wait(timeout=5) == 0
+
+    monkeypatch.setattr(box, "_execute", execute)
+    slow = box.spawn(["sleep", "30"], log_path=tmp_path / "kill.log")
+    real_wait = slow.wait
+    monkeypatch.setattr(
+        slow,
+        "wait",
+        lambda timeout=None: (_ for _ in ()).throw(
+            subprocess.TimeoutExpired("ROCK sandbox command", timeout)
+        ),
+    )
+    slow.kill()
+    assert real_wait(timeout=5) < 0
 
 
 @pytest.mark.skipif(

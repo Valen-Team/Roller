@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import tarfile
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path, PurePosixPath
 from subprocess import CompletedProcess, TimeoutExpired
 from uuid import uuid4
@@ -17,9 +18,14 @@ from roller.sandbox_files import unpack_archive
 # ROCK's proxy can collapse command timeouts into an ordinary nonzero exit.
 # Enforce the deadline inside the sandbox and stop the whole process group.
 _RUN = """
-import json, os, signal, subprocess, sys
-p = subprocess.Popen(sys.argv[2:], start_new_session=True, stdin=subprocess.DEVNULL,
-                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+import errno, json, os, signal, subprocess, sys
+try:
+    p = subprocess.Popen(sys.argv[2:], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+except OSError as exc:
+    code = 127 if exc.errno == errno.ENOENT else 126
+    print(json.dumps([code, "", f"{exc}\\n"]))
+    sys.exit()
 try:
     out, err = p.communicate(timeout=float(sys.argv[1]))
     print(json.dumps([p.returncode, out.decode(errors="replace"), err.decode(errors="replace")]))
@@ -90,10 +96,14 @@ with open(sys.argv[1], "rb") as stream:
 """
 
 
+class _GatewayTimeout(http.client.HTTPException):
+    pass
+
+
 def remaining(deadline):
     seconds = deadline - time.monotonic()
     if seconds <= 0:
-        raise TimeoutError("ROCK operation timed out")
+        raise RuntimeError("ROCK operation timed out")
     return seconds
 
 
@@ -148,7 +158,8 @@ class RockSandbox:
                 timeout=30,
             )
         except Exception:
-            self._execute(["touch", root + "/cancel"], timeout=10)
+            with suppress(Exception):
+                self._execute(["touch", root + "/cancel"], timeout=10)
             raise
         return RockProcess(self, root, log_path)
 
@@ -159,7 +170,8 @@ class RockSandbox:
             try:
                 yield Path(temporary) / "transfer.tar.gz", remote
             finally:
-                self._execute(["rm", "-f", remote], timeout=10)
+                with suppress(Exception):
+                    self._execute(["rm", "-f", remote], timeout=10)
 
     def _write(self, source, target, timeout):
         result = self.provider.request(
@@ -248,7 +260,7 @@ class RockProcess:
                     timeout=30,
                     request_timeout=limit,
                 )
-            except TimeoutError as exc:
+            except _GatewayTimeout as exc:
                 if deadline is not None and time.monotonic() >= deadline:
                     raise TimeoutExpired("ROCK sandbox command", timeout) from exc
                 raise
@@ -261,7 +273,8 @@ class RockProcess:
                 continue
             if code is not None:
                 self.code = code
-                self.box._execute(["rm", "-rf", self.root], timeout=10)
+                with suppress(Exception):
+                    self.box._execute(["rm", "-rf", self.root], timeout=10)
             else:
                 time.sleep(
                     0.25
@@ -273,4 +286,5 @@ class RockProcess:
     def kill(self):
         if self.code is None:
             self.box._execute(["touch", self.root + "/cancel"], timeout=10)
-            self.wait(timeout=10)
+            with suppress(TimeoutExpired):
+                self.wait(timeout=10)

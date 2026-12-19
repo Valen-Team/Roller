@@ -13,7 +13,7 @@ from contextlib import closing
 from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 
-from .sandbox import RockSandbox, remaining
+from .sandbox import RockSandbox, _GatewayTimeout, remaining
 
 
 class _MissingSandbox(RuntimeError):
@@ -64,16 +64,19 @@ class RockProvider:
         with closing(
             connection(self.url.hostname, self.url.port, timeout=request_timeout)
         ) as conn:
-            conn.request("GET" if body is None else "POST", path, body, headers)
-            response = conn.getresponse()
-            if not 200 <= response.status < 300:
-                error = (
-                    _Rejected
-                    if 400 <= response.status < 500 and response.status != 408
-                    else http.client.HTTPException
-                )
-                raise error(f"ROCK {route} failed (HTTP {response.status})")
-            data = json.load(response)
+            try:
+                conn.request("GET" if body is None else "POST", path, body, headers)
+                response = conn.getresponse()
+                if not 200 <= response.status < 300:
+                    error = (
+                        _Rejected
+                        if 400 <= response.status < 500 and response.status != 408
+                        else http.client.HTTPException
+                    )
+                    raise error(f"ROCK {route} failed (HTTP {response.status})")
+                data = json.load(response)
+            except TimeoutError as exc:
+                raise _GatewayTimeout(f"ROCK {route} timed out") from exc
         if data.get("status") != "Success":
             message = data.get("error")
             if message == f"Sandbox {instance_id} not found":
