@@ -504,6 +504,9 @@ ruff format --check
     <td align="center">
       <a href="https://github.com/ZiyanZhuang"><img src="https://github.com/ZiyanZhuang.png?size=128" width="64" height="64" alt="ZiyanZhuang"><br><sub><b>ZiyanZhuang</b></sub></a>
     </td>
+    <td align="center">
+      <a href="https://github.com/hdygxsj"><img src="https://github.com/hdygxsj.png?size=128" width="64" height="64" alt="hdygxsj"><br><sub><b>hdygxsj</b></sub></a>
+    </td>
   </tr>
 </table>
 
