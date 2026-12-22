@@ -370,7 +370,12 @@ class OpenClawHelpersTests(unittest.TestCase):
                 "agentId": "main",
                 "sessionId": "roller",
                 "sessionKey": "agent:main:explicit:roller",
+                "storePath": f"{OPENCLAW_STATE_CONTAINER_PATH}/agents/main/sessions/sessions.json",
             },
+        )
+        self.assertEqual(
+            harness._session_scope(state_dir="/root/.openclaw")["storePath"],
+            "/root/.openclaw/agents/main/sessions/sessions.json",
         )
 
     def test_state_dir_keeps_legacy_image_compatibility(self) -> None:
