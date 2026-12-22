@@ -31,6 +31,7 @@ examples/
 │   ├── vials-stirrup/              Stirrup 采集并评分 VIALS 的配置和命令
 │   ├── token-ids-vllm/             vLLM 服务小模型，采集 token id 与 logprob 并导出 token 序列
 │   ├── zerobench-claude-code/      Claude Code 在远程 sandbox 采集 ZeroBench 的配置和命令
+│   ├── qwenclawbench-openclaw/     OpenClaw 在 QwenClawBench 免 judge 子集上的导出、采集与报告
 │   ├── remote-sandbox-codex-opencode/  Codex 与 OpenCode 在远程 sandbox 运行同一 task 清单
 │   ├── opencode-local-import/      离线导入合成的 OpenCode SQLite 会话
 │   └── pi-local-import/            离线导入 Pi 会话，对比有无 Calls 时的 SFT 导出
@@ -428,6 +429,7 @@ roller collect \
 | [vials-stirrup](cookbook/vials-stirrup/README.md) | Stirrup 用 `code_exec`、`view_image` 和 `finish` 回答 161 道 VIALS 科学图像问答，报告 pass^3、avg@3 和 pass@3 |
 | [token-ids-vllm](cookbook/token-ids-vllm/README.md) | 用 vLLM 服务小模型，采集任务的 token id 和 logprob，并导出拼接后的 token 序列 |
 | [zerobench-claude-code](cookbook/zerobench-claude-code/README.md) | Claude Code 在无出网 sandbox 中回答 ZeroBench 问题，报告 avg@k 和 pass@k |
+| [qwenclawbench-openclaw](cookbook/qwenclawbench-openclaw/README.md) | OpenClaw 运行 QwenClawBench 唯一的 automated-only 任务一次：导出任务、采集与评分，并打印 bench report |
 | [remote-sandbox-codex-opencode](cookbook/remote-sandbox-codex-opencode/README.md) | Codex 与 OpenCode 在远程 sandbox 运行同一条单 agent task：copy 模式的文本输入、一个预期输出文件、两条 dry-run 命令，以及输出与轨迹的位置 |
 | [opencode-local-import](cookbook/opencode-local-import/README.md) | 生成包含一条合成会话的 OpenCode SQLite 数据库，预览导入、验证重复导入并导出 ATIF |
 | pi-local-import（[中文](cookbook/pi-local-import/README_zh-CN.md) · [English](cookbook/pi-local-import/README.md)） | 离线导入并查看 Pi 会话，验证逐次 SFT 导出，再对比缺少 Calls 时的结果 |
