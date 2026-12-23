@@ -31,6 +31,7 @@ examples/
 │   ├── vials-stirrup/              Config and commands for Stirrup collecting and grading VIALS
 │   ├── token-ids-vllm/             vLLM serving a small model to collect token ids and export token sequences
 │   ├── zerobench-claude-code/      Config and commands for Claude Code collecting ZeroBench in a remote sandbox
+│   ├── qwenclawbench-openclaw/     OpenClaw on a judge-free QwenClawBench subset: export, collect and report
 │   ├── remote-sandbox-codex-opencode/  Codex and OpenCode running the same task list in a remote sandbox
 │   ├── opencode-local-import/      Offline import of a synthetic OpenCode SQLite session
 │   └── pi-local-import/            Offline import of Pi sessions, comparing SFT export with and without Calls
@@ -431,6 +432,7 @@ The model configuration declares image support; the service and the model must a
 | [vials-stirrup](cookbook/vials-stirrup/README.md) | Stirrup answers 161 VIALS scientific image questions with `code_exec`, `view_image` and `finish`, and reports pass^3, avg@3 and pass@3 |
 | [token-ids-vllm](cookbook/token-ids-vllm/README.md) | Serve a small open model with vLLM, collect token ids and logprobs with `--capture-calls --token-ids`, and export joined token sequences |
 | [zerobench-claude-code](cookbook/zerobench-claude-code/README.md) | Claude Code answers ZeroBench questions in a sandbox with no outbound network, and reports avg@k and pass@k |
+| [qwenclawbench-openclaw](cookbook/qwenclawbench-openclaw/README.md) | OpenClaw runs the automated-only QwenClawBench task once, exports the task list, collects and scores the sample, and prints the bench report |
 | [remote-sandbox-codex-opencode](cookbook/remote-sandbox-codex-opencode/README.md) | Codex and OpenCode run the same single-agent task in a remote sandbox: copy-mode text input, one expected output file, two dry-run commands, and where outputs and trajectories go |
 | [opencode-local-import](cookbook/opencode-local-import/README.md) | Builds an OpenCode SQLite database with one synthetic session, previews the import, checks a repeated import and exports ATIF |
 | pi-local-import ([English](cookbook/pi-local-import/README.md) · [中文](cookbook/pi-local-import/README_zh-CN.md)) | Imports and views Pi sessions offline, checks the per-call SFT export, then compares the result without Calls |

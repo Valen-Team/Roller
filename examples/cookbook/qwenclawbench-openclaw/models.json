@@ -1,0 +1,22 @@
+{
+  "mode": "merge",
+  "providers": {
+    "qwenclaw": {
+      "baseUrl": "${ROLLER_MODEL_BASE_URL}",
+      "apiKey": "${ROLLER_MODEL_API_KEY}",
+      "api": "openai-completions",
+      "models": [
+        {
+          "id": "deepseek-flash",
+          "name": "DeepSeek-V4.1-Flash",
+          "reasoning": true,
+          "maxTokens": 32768,
+          "contextWindow": 1048576,
+          "compat": {
+            "supportsReasoningEffort": false
+          }
+        }
+      ]
+    }
+  }
+}
