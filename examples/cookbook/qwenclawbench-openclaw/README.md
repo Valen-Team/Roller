@@ -8,27 +8,28 @@ Ninety-nine are hybrid tasks scored by automated checks plus an LLM judge;
 needs no judge. This cookbook runs that task once, prints its score, and shows
 the files a run produces.
 
-Tested with Roller 0.8.0, OpenClaw 2026.11.10, and DeepSeek-V4.1-Flash
+Tested with Roller from source including the [session store fix](https://github.com/Valen-Team/Roller/pull/239),
+OpenClaw 2026.11.10, and DeepSeek-V4.1-Flash
 (`deepseek-flash`) over an OpenAI-compatible Chat Completions endpoint.
 
 ## Setup
 
-Install Roller and pull the OpenClaw image it uses:
+Run these commands from the root of a Roller checkout that includes #239.
+The PyPI release 0.8.0 predates the fix for reading OpenClaw transcripts.
 
 ```bash
-pip install roller-agent
+python -m pip install -e .
 docker pull --platform linux/amd64 ghcr.io/openclaw/openclaw:2026.11.10
 ```
 
-Prepare QwenClawBench at the revision Roller pins. `scripts/prepare-qwenclawbench.sh`
-from the Roller checkout does the same checkout and image pull:
+Prepare QwenClawBench at the revision Roller pins and enter the cookbook directory.
 
 ```bash
 git clone https://github.com/SKYLENAGE-AI/QwenClawBench.git ~/QwenClawBench
 git -C ~/QwenClawBench checkout ca8af7f914f76082b4c27c21481da2495a5d5125
+cd examples/cookbook/qwenclawbench-openclaw
 ```
 
-Run the commands below from `examples/cookbook/qwenclawbench-openclaw`.
 `models.json` declares one OpenClaw provider whose base URL and key come from
 environment variables. Point them at an OpenAI-compatible Chat Completions
 endpoint with tool-call support, and set `MODEL` to `qwenclaw/<model id>` for a
@@ -59,7 +60,8 @@ also writes `report.json` into the run directory. It passes `--no-cache-trace`
 because OpenClaw 2026.11.10 rejects Roller's default cache-trace setting, and it
 retries a failed rollout once (`RETRIES=0` disables the retry).
 
-The report printed:
+The dry run exports the task list and previews collection. The second command
+starts the rollout. Here is the report from one run with `deepseek-flash`.
 
 ```text
 ==============================================================
@@ -73,8 +75,8 @@ The report printed:
 ==============================================================
 ```
 
-The automated grader scores the sample 0.8333. The agent's workspace is
-snapshotted under the sample's `results/`; its required deliverable reads:
+This run scored 0.8333. The score can vary between runs. The workspace snapshot
+in `results/` included the following `downloads/text_file_size_report.txt`.
 
 ```text
 Largest text-like file: annual_sales_report_2024.csv
