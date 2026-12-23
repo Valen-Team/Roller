@@ -155,10 +155,14 @@ The following procedure collects a first batch of trajectories with OpenClaw, th
 
 ### 1. Installation
 
-Requirements: Python 3.10 or later and a running Docker daemon. With Docker Desktop on macOS, enable **Enable host networking** under **Settings → Resources → Network** and restart Docker Desktop.
+Requirements: Python 3.10 or later, Git and a running Docker daemon. With Docker Desktop on macOS, enable **Enable host networking** under **Settings → Resources → Network** and restart Docker Desktop.
+
+This example uses OpenClaw 2026.11.10. Install Roller from Git for the [session store fix in #239](https://github.com/Valen-Team/Roller/pull/239). With PyPI 0.8.0, Roller can report a missing reply even when the agent responded.
 
 ```bash
-uv tool install roller-agent    # or: python -m pip install roller-agent
+uv tool install --force "git+https://github.com/Valen-Team/Roller.git@main"
+# Alternatively, with pip
+# python -m pip install --force-reinstall "git+https://github.com/Valen-Team/Roller.git@main"
 docker pull ghcr.io/openclaw/openclaw:2026.11.10
 mkdir roller-quickstart && cd roller-quickstart
 roller init                     # writes the example tasks and configuration templates
@@ -199,14 +203,7 @@ Open the URL printed in the terminal (default `http://127.0.0.1:17865`).
 
 ### Shell completion
 
-To use shell completion before its first release, reinstall Roller from the main branch with your usual installer.
-
-```bash
-uv tool install --force "git+https://github.com/Valen-Team/Roller.git"  # uv
-python -m pip install --force-reinstall "git+https://github.com/Valen-Team/Roller.git"  # pip
-```
-
-Load the script for your shell. Add the corresponding command to your shell profile to load it in new sessions:
+The `main` installation above includes shell completion. Load the script for your shell. Add the corresponding command to your shell profile to load it in new sessions:
 
 ```bash
 eval "$(roller completion bash)"  # bash
