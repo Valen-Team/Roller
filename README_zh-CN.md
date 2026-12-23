@@ -155,10 +155,14 @@ roller export runs/my-sessions                      # ATIF，Harbor 的轨迹格
 
 ### 1. 安装
 
-环境要求：Python 3.10 及以上版本，以及正在运行的 Docker daemon。在 macOS 上使用 Docker Desktop 时，需在 **Settings → Resources → Network** 中启用 **Enable host networking** 并重启 Docker Desktop。
+环境要求：Python 3.10 及以上版本、Git 以及正在运行的 Docker daemon。在 macOS 上使用 Docker Desktop 时，需在 **Settings → Resources → Network** 中启用 **Enable host networking** 并重启 Docker Desktop。
+
+本例使用 OpenClaw 2026.11.10。请从 Git 安装包含[会话读取修复 #239](https://github.com/Valen-Team/Roller/pull/239) 的 Roller。PyPI 0.8.0 可能把成功的回复误报为没有可见输出。
 
 ```bash
-uv tool install roller-agent    # 或：python -m pip install roller-agent
+uv tool install --force "git+https://github.com/Valen-Team/Roller.git@main"
+# 或使用 pip
+# python -m pip install --force-reinstall "git+https://github.com/Valen-Team/Roller.git@main"
 docker pull ghcr.io/openclaw/openclaw:2026.11.10
 mkdir roller-quickstart && cd roller-quickstart
 roller init                     # 写入示例 task 和配置模板
@@ -199,14 +203,7 @@ roller view runs/quickstart
 
 ### Shell 补全
 
-Shell 补全正式发布前，请用原来的安装工具从 main 分支重新安装 Roller。
-
-```bash
-uv tool install --force "git+https://github.com/Valen-Team/Roller.git"  # uv
-python -m pip install --force-reinstall "git+https://github.com/Valen-Team/Roller.git"  # pip
-```
-
-按所用 shell 加载脚本。把对应命令写入 shell 配置文件，新会话就会自动加载：
+上面安装的 `main` 分支已包含 Shell 补全。按所用 shell 加载脚本。把对应命令写入 shell 配置文件，新会话就会自动加载：
 
 ```bash
 eval "$(roller completion bash)"  # bash
