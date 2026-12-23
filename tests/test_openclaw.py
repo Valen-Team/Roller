@@ -370,8 +370,28 @@ class OpenClawHelpersTests(unittest.TestCase):
                 "agentId": "main",
                 "sessionId": "roller",
                 "sessionKey": "agent:main:explicit:roller",
+                "storePath": f"{OPENCLAW_STATE_CONTAINER_PATH}/agents/main/sessions/sessions.json",
             },
         )
+
+    def test_both_transcript_readers_use_the_selected_session_store(self) -> None:
+        runtime = FakeDockerRuntime()
+        harness = OpenClawHarness(OpenClawConfig(), worker_slot=0, runtime=runtime)
+        state = "/root/.openclaw"
+        harness._latest_assistant_content("box", state_dir=state, session_id="second")
+        harness._export_combined_transcript("box", ["second"], state_dir=state)
+        scopes = [
+            json.loads(arg.removeprefix("ROLLER_SESSION_SCOPE="))
+            for command in runtime.commands
+            for arg in command
+            if arg.startswith("ROLLER_SESSION_SCOPE=")
+        ]
+        self.assertEqual(len(scopes), 2)
+        for scope in scopes:
+            self.assertEqual(scope["sessionId"], "second")
+            self.assertEqual(
+                scope["storePath"], f"{state}/agents/main/sessions/sessions.json"
+            )
 
     def test_state_dir_keeps_legacy_image_compatibility(self) -> None:
         self.assertEqual(

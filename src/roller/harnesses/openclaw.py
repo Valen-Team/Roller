@@ -771,12 +771,19 @@ exec node --input-type=module -e "$1"
     def _prompts(self, request: RunRequest) -> tuple[str, ...]:
         return request.task.prompts
 
-    def _session_scope(self, session_id: str | None = None) -> dict[str, str]:
+    def _session_scope(
+        self, session_id: str | None = None, state_dir: str | None = None
+    ) -> dict[str, str]:
         session_id = session_id or self.config.session_id
+        state_root = state_dir or OPENCLAW_STATE_CONTAINER_PATH
+        # OpenClaw 2026.11.10's transcript SDK needs an initialized runtime
+        # config unless the scope carries an explicit storePath. The legacy
+        # sessions.json path resolves to the SQLite transcript store.
         return {
             "agentId": "main",
             "sessionId": session_id,
             "sessionKey": f"agent:main:explicit:{session_id}",
+            "storePath": f"{state_root}/agents/main/sessions/sessions.json",
         }
 
     def _run_transcript_sdk(
@@ -790,7 +797,7 @@ exec node --input-type=module -e "$1"
     ) -> subprocess.CompletedProcess[str]:
         env = {
             "ROLLER_SESSION_SCOPE": json.dumps(
-                self._session_scope(session_id), separators=(",", ":")
+                self._session_scope(session_id, state_dir), separators=(",", ":")
             )
         }
         if output_path is not None:

@@ -18,6 +18,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 ### Fixed
 
+- OpenClaw 2026.11.10 now reads replies and exports grading transcripts from the rollout's session store. A successful turn could previously report `OpenClaw turn produced no visible assistant response`.
 - `roller bench report` keeps samples that failed before grading in the score denominator when the task list uses a wrapped JSON object or a UTF-8 byte order mark.
 
 ## 0.8.0 - 2026-11-30
