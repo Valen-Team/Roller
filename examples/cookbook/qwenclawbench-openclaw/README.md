@@ -8,17 +8,17 @@ Ninety-nine are hybrid tasks scored by automated checks plus an LLM judge;
 needs no judge. This cookbook runs that task once, prints its score, and shows
 the files a run produces.
 
-Tested with Roller from source including the [session store fix](https://github.com/Valen-Team/Roller/pull/239),
+Tested with Roller 0.8.1 (including the [session store fix](https://github.com/Valen-Team/Roller/pull/239)),
 OpenClaw 2026.11.10, and DeepSeek-V4.1-Flash
 (`deepseek-flash`) over an OpenAI-compatible Chat Completions endpoint.
 
 ## Setup
 
-Run these commands from the root of a Roller checkout that includes #239.
-The PyPI release 0.8.0 predates the fix for reading OpenClaw transcripts.
+Install Roller 0.8.1 or later from PyPI, then clone the repository for the
+cookbook files:
 
 ```bash
-python -m pip install -e .
+uv tool install "roller-agent>=0.8.1"    # or: python -m pip install "roller-agent>=0.8.1"
 docker pull --platform linux/amd64 ghcr.io/openclaw/openclaw:2026.11.10
 ```
 

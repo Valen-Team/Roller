@@ -2,7 +2,13 @@
 
 Notable changes to Roller. Versions follow the tags of this repository and the `roller-agent` releases on PyPI.
 
-## Unreleased
+## 0.8.1 - 2026-12-24
+
+Roller 0.8.1 fixes OpenClaw 2026.11.10 session transcript reading and wrapped-JSON benchmark reporting, adds the optional Alibaba ROCK remote sandbox provider, shell completion (`roller completion`), JSON output for `roller doctor` and `roller bench list`, and Markdown/CSV benchmark reports.
+
+```bash
+uv tool install roller-agent    # or: python -m pip install roller-agent
+```
 
 ### Added
 
