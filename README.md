@@ -125,6 +125,7 @@ Read the report, add `--redact-rules FILE` for what remains, and scan the folder
 
 ## News
 
+- **2026-12-24**: Roller 0.8.1. Fixes OpenClaw 2026.11.10 session store transcript reading (#239) and wrapped-JSON `roller bench report` scoring (#231), adds the optional [Alibaba ROCK remote sandbox provider](providers/rock/README.md) (#236), `roller completion bash|zsh|fish` (#219), `roller doctor --json` (#224), `roller bench list --json` (#222), Markdown/CSV bench reports (#226), and new cookbooks for [QwenClawBench](examples/cookbook/qwenclawbench-openclaw/README.md), [Pi import](examples/cookbook/pi-local-import/README.md) and [vLLM token IDs](examples/cookbook/token-ids-vllm/README.md).
 - **2026-11-30**: Published the technical report [Roller: Agent Trajectory Collection Across Models and Harnesses](https://arxiv.org/abs/2611.40591) ([PDF](https://arxiv.org/pdf/2611.40591) · [Hugging Face Daily Paper](https://huggingface.co/papers/2611.40591)), detailing wire-level call capture, compaction-aware SFT export and cross-harness benchmark grading.
 - **2026-11-30**: Roller 0.8.0. [`roller import`](https://valen-team.github.io/roller/traces/import/) reads native OpenCode and Pi sessions ([OpenCode walkthrough](examples/cookbook/opencode-local-import/README.md)), and Pi sessions with captured Calls export verified per-call SFT. Codex and OpenCode run single-agent task lists in remote sandboxes (`--sandbox-provider`), with a [quickstart](examples/cookbook/remote-sandbox-codex-opencode/README.md). Adds `roller doctor`, `roller bench report --json`, compaction window diagnostics (`window_break` and errors that name the Call and ACTF step), and contributor guides for Harnesses, bench adapters and sandbox providers.
 - **2026-11-27**: Roller 0.7.0. Adds the [Stirrup Harness](https://valen-team.github.io/roller/harnesses/stirrup-configuration/), remote sandbox execution for Claude Code (`--sandbox-provider`, optional `route_http`), the [VIALS](https://valen-team.github.io/roller/benches/vials/) and [ZeroBench](https://valen-team.github.io/roller/benches/zerobench/) bench adapters, OpenAI multimodal SFT records and `roller export --format xtuner`, `--training-files-only` compact runs, upgraded pinned versions across all eight Harnesses, and a decoupled layered module architecture.
@@ -157,12 +158,10 @@ The following procedure collects a first batch of trajectories with OpenClaw, th
 
 Requirements: Python 3.10 or later, Git and a running Docker daemon. With Docker Desktop on macOS, enable **Enable host networking** under **Settings → Resources → Network** and restart Docker Desktop.
 
-This example uses OpenClaw 2026.11.10. Install Roller from Git for the [session store fix in #239](https://github.com/Valen-Team/Roller/pull/239). With PyPI 0.8.0, Roller can report a missing reply even when the agent responded.
-
 ```bash
-uv tool install --force "git+https://github.com/Valen-Team/Roller.git@main"
+uv tool install roller-agent
 # Alternatively, with pip
-# python -m pip install --force-reinstall "git+https://github.com/Valen-Team/Roller.git@main"
+# python -m pip install roller-agent
 docker pull ghcr.io/openclaw/openclaw:2026.11.10
 mkdir roller-quickstart && cd roller-quickstart
 roller init                     # writes the example tasks and configuration templates
@@ -348,7 +347,7 @@ Roller runs as a single host process. The Collector schedules rollouts in parall
 <p align="center">
   <a href="assets/diagrams/architecture-en-light.svg"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/architecture-en-dark.svg">
-    <img src="assets/diagrams/architecture-en-light.svg" alt="Roller architecture: the host process loads and snapshots tasks, the Collector starts one Docker container or E2B sandbox per rollout, model calls pass through the request proxy, and the trace converters write samples to the run directory; roller import feeds local sessions to the same converters, and the Viewer, training, bench reports and dataset exports read the run directory" width="100%">
+    <img src="assets/diagrams/architecture-en-light.svg" alt="Roller architecture: the host process loads and snapshots tasks, the Collector starts one Docker container or remote sandbox (E2B, Alibaba ROCK, or plugin provider) per rollout, model calls pass through the request proxy, and the trace converters write samples to the run directory; roller import feeds local sessions to the same converters, and the Viewer, training, bench reports and dataset exports read the run directory" width="100%">
   </picture></a>
 </p>
 <p align="center"><sub>Blue arrows: model calls. Dashed elements: optional components and conditional paths.</sub></p>

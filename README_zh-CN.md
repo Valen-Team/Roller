@@ -125,6 +125,7 @@ roller export runs/my-sessions                      # ATIF，Harbor 的轨迹格
 
 ## 最新动态
 
+- **2026-12-24**：Roller 0.8.1。修复 OpenClaw 2026.11.10 会话读取（#239）与包裹 JSON 列表的 `roller bench report` 评分（#231），新增可选 [Alibaba ROCK 远程沙箱 provider](providers/rock/README.md)（#236）、`roller completion bash|zsh|fish`（#219）、`roller doctor --json`（#224）、`roller bench list --json`（#222）、Markdown/CSV 评测报告（#226），以及 [QwenClawBench](examples/cookbook/qwenclawbench-openclaw/README.md)、[Pi 导入](examples/cookbook/pi-local-import/README.md) 与 [vLLM token IDs](examples/cookbook/token-ids-vllm/README.md) 示例。
 - **2026-11-30**：发布技术报告 [Roller: Agent Trajectory Collection Across Models and Harnesses](https://arxiv.org/abs/2611.40591)（[PDF](https://arxiv.org/pdf/2611.40591) · [Hugging Face Daily Paper](https://huggingface.co/papers/2611.40591)），系统阐述了请求级轨迹捕获、压缩分段 SFT 导出以及跨 Harness Benchmark 评分架构。
 - **2026-11-30**：Roller 0.8.0。[`roller import`](https://valen-team.github.io/zh-Hans/roller/traces/import/) 支持导入 OpenCode 和 Pi 原生会话（[OpenCode 导入示例](examples/cookbook/opencode-local-import/README.md)），带有捕获 Calls 的 Pi 会话可导出逐次校验的 SFT。Codex 和 OpenCode 可在远程沙箱（`--sandbox-provider`）中运行单智能体 task 清单，并附[快速上手](examples/cookbook/remote-sandbox-codex-opencode/README.md)。新增 `roller doctor`、`roller bench report --json`、压缩窗口诊断（`window_break`，以及指明 Call 和 ACTF 步骤的报错），以及 Harness、bench 适配器和沙箱 provider 的贡献指南。
 - **2026-11-27**：Roller 0.7.0。新增 [Stirrup Harness](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/)、Claude Code 远程沙箱运行（`--sandbox-provider` 与可选 `route_http`）、[VIALS](https://valen-team.github.io/zh-Hans/roller/benches/vials/) 和 [ZeroBench](https://valen-team.github.io/zh-Hans/roller/benches/zerobench/) 适配、OpenAI 多模态 SFT 格式与 `roller export --format xtuner`、`--training-files-only` 精简留存模式，升级全部 8 种 Harness 固定版本，并完成内部模块的分层解耦重构。
@@ -157,12 +158,10 @@ roller export runs/my-sessions                      # ATIF，Harbor 的轨迹格
 
 环境要求：Python 3.10 及以上版本、Git 以及正在运行的 Docker daemon。在 macOS 上使用 Docker Desktop 时，需在 **Settings → Resources → Network** 中启用 **Enable host networking** 并重启 Docker Desktop。
 
-本例使用 OpenClaw 2026.11.10。请从 Git 安装包含[会话读取修复 #239](https://github.com/Valen-Team/Roller/pull/239) 的 Roller。PyPI 0.8.0 可能把成功的回复误报为没有可见输出。
-
 ```bash
-uv tool install --force "git+https://github.com/Valen-Team/Roller.git@main"
+uv tool install roller-agent
 # 或使用 pip
-# python -m pip install --force-reinstall "git+https://github.com/Valen-Team/Roller.git@main"
+# python -m pip install roller-agent
 docker pull ghcr.io/openclaw/openclaw:2026.11.10
 mkdir roller-quickstart && cd roller-quickstart
 roller init                     # 写入示例 task 和配置模板
@@ -348,7 +347,7 @@ Roller 以单个宿主机进程运行。Collector 并行调度 rollout，并为�
 <p align="center">
   <a href="assets/diagrams/architecture-zh-light.svg"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/architecture-zh-dark.svg">
-    <img src="assets/diagrams/architecture-zh-light.svg" alt="Roller 架构：宿主机进程加载 task 并生成快照，Collector 为每个 rollout 启动一个 Docker 容器或 E2B 沙箱，模型调用经过请求代理，轨迹转换器将 sample 写入运行目录；roller import 把本机会话交给同一套转换器，Viewer、训练、Bench 报告和数据集导出读取运行目录" width="100%">
+    <img src="assets/diagrams/architecture-zh-light.svg" alt="Roller 架构：宿主机进程加载 task 并生成快照，Collector 为每个 rollout 启动一个 Docker 容器或远程沙箱（E2B、Alibaba ROCK 或插件 provider），模型调用经过请求代理，轨迹转换器将 sample 写入运行目录；roller import 把本机会话交给同一套转换器，Viewer、训练、Bench 报告和数据集导出读取运行目录" width="100%">
   </picture></a>
 </p>
 <p align="center"><sub>蓝色箭头表示模型调用；虚线表示可选组件和条件路径。</sub></p>
