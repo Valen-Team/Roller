@@ -267,6 +267,28 @@ class ActfToAtifTests(unittest.TestCase):
             "see\n" + json.dumps(block),
         )
 
+    def test_json_tool_arguments_are_exported_as_objects(self) -> None:
+        trajectory = _trajectory()
+        call = trajectory["steps"][0]["assistant_content"]["tool_calls"][0]
+        call["arguments"] = '{"path": "input.txt"}'
+
+        document, _ = _convert(trajectory)
+
+        exported = document["steps"][2]["tool_calls"][0]
+        self.assertEqual(exported["arguments"], {"path": "input.txt"})
+
+    def test_other_argument_strings_are_preserved_verbatim(self) -> None:
+        for raw in ('{"path":', "[1, 2]", '"text"'):
+            with self.subTest(raw=raw):
+                trajectory = _trajectory()
+                call = trajectory["steps"][0]["assistant_content"]["tool_calls"][0]
+                call["arguments"] = raw
+
+                document, _ = _convert(trajectory)
+
+                exported = document["steps"][2]["tool_calls"][0]
+                self.assertEqual(exported["arguments"], {"value": raw})
+
     def test_codex_tool_calls_and_step_extras_are_kept(self) -> None:
         trajectory = _trajectory()
         trajectory["tools_format"] = "responses"

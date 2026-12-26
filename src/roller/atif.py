@@ -95,6 +95,15 @@ def _tool_call(call: Mapping[str, Any]) -> dict[str, Any]:
     function = call.get("function")
     fields = function if isinstance(function, Mapping) else call
     arguments = fields.get("arguments", {})
+    # Stirrup keeps the Chat Completions argument string in ACTF.
+    if isinstance(arguments, str):
+        try:
+            parsed = json.loads(arguments)
+        except json.JSONDecodeError:
+            pass
+        else:
+            if isinstance(parsed, dict):
+                arguments = parsed
     result: dict[str, Any] = {
         "tool_call_id": str(call.get("id", "")),
         "function_name": str(fields.get("name", "")),
