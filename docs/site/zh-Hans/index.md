@@ -10,7 +10,7 @@ mdx:
 
 Roller 记录每次 Agent 运行的完整过程，包括 prompt、reasoning、工具调用、工具结果、生成文件和运行信息，适用于在不同模型和 Agent 运行时之间重复采集与评测的场景。它在你的 Task 或 10 个 Benchmark 上运行 8 种 Harness，导入本机已有的 4 种 Harness 会话，并以同一种格式写出每次 run，供 Viewer、SFT 训练数据和数据集导出使用：
 
-<ThemedImage alt="Roller 的四种用法。训练数据：roller export --format sft 导出保留 reasoning、图片和上下文压缩分段的 SFT 记录。Benchmark 评测：roller collect --bench 用 8 种 Harness 运行 10 个 Benchmark 并完成各 sample 评分。本机会话：roller import 把本机的 Claude Code、Codex、OpenCode 和 Pi 会话导入成一次 run。数据集：roller export --format hf 导出脱敏后的 Hugging Face 数据集目录。四种用法写的是同一个运行目录，用 roller view 打开。" sources={{light: '/img/roller/hero-zh-Hans.svg', dark: '/img/roller/hero-zh-Hans-dark.svg'}}/>
+![Roller 工作流：跨 Harness 与 Benchmark 采集评分、在内置 Viewer 中排查轨迹，并导出筛选后的 SFT 与脱敏 Hugging Face 数据集。](/img/roller/upstream/hero-zh.gif)
 
 初次使用 Roller 时，建议先阅读 [Roller 简介](/zh-Hans/roller/start/introduction/)。该页解释 Task、Harness、rollout、run 和 trace，无需配置环境。
 
@@ -27,18 +27,7 @@ Roller 记录每次 Agent 运行的完整过程，包括 prompt、reasoning、�
 
 Roller 的输入包括一组 Task、一个或多个模型，以及一个 Harness。Roller 为每个 Task 与模型的组合创建独立的 rollout，并将结果写入结构化的 run 目录。
 
-~~~text
-tasks.jsonl × 模型
-        │
-        ▼
-Docker 中的 Agent Harness
-        │
-        ├─ trace.jsonl       Harness 原生事件
-        ├─ trace_ACTF.json   统一分析轨迹
-        ├─ trace_SFT.json    标准训练样本
-        ├─ results/          Agent 生成的文件
-        └─ info.json         状态、usage 与运行来源
-~~~
+![Roller 架构图：Task 与 Benchmark 经由隔离 Harness 运行并统一产出轨迹、评分报告、SFT 训练样本与脱敏数据集。](/img/roller/upstream/architecture-apple-zh.png)
 
 常见用途包括：
 

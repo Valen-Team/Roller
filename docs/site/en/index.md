@@ -10,7 +10,7 @@ mdx:
 
 Roller records the full process of every agent run: prompts, reasoning, tool calls, tool results, generated files, and run metadata. It is designed for repeatable data collection and evaluation across different models and agent runtimes. It runs eight Harnesses on your Tasks or on ten benchmarks, imports the sessions of four Harnesses already on your machine, and writes every run in the same format for the Viewer, SFT training data and dataset exports:
 
-<ThemedImage alt="Four uses of Roller. Training data: roller export --format sft writes SFT records that keep reasoning, images and compacted-context segments. Benchmarks: roller collect --bench runs eight Harnesses on ten benchmarks and grades each sample. Local sessions: roller import turns the Claude Code, Codex, OpenCode and Pi sessions on this machine into a run. Datasets: roller export --format hf writes a redacted Hugging Face dataset folder. Every path writes the same run directory, which roller view opens." sources={{light: '/img/roller/hero-en.svg', dark: '/img/roller/hero-en-dark.svg'}}/>
+![Roller workflow: collect and grade benchmarks, inspect traces in the built-in Viewer, and export filtered SFT and Hugging Face datasets.](/img/roller/upstream/hero-en.gif)
 
 New users should read the [Introduction](/roller/start/introduction/) first. It explains Task, Harness, rollout, run, and trace, and requires no setup.
 
@@ -27,18 +27,7 @@ New users should read the [Introduction](/roller/start/introduction/) first. It 
 
 Roller takes a set of Tasks, one or more models, and a Harness as input. It creates an isolated rollout for every Task and model combination, then writes the results to a structured run directory.
 
-~~~text
-tasks.jsonl × models
-        │
-        ▼
-Agent Harness in Docker
-        │
-        ├─ trace.jsonl       Harness-native events
-        ├─ trace_ACTF.json   unified analysis trace
-        ├─ trace_SFT.json    standard training sample
-        ├─ results/          files produced by the agent
-        └─ info.json         status, usage, and provenance
-~~~
+![Roller architecture: tasks and benchmarks flow through isolated harnesses into unified traces, grading reports, SFT records and redacted datasets.](/img/roller/upstream/architecture-apple-en.png)
 
 Common uses include:
 
