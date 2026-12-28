@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 
 from roller import importer as importer_module
 from roller.benches import list_benches
@@ -21,6 +22,13 @@ from roller.option_specs import (
 )
 from roller.version import __version__
 from roller.viewer import DEFAULT_PORT as VIEWER_DEFAULT_PORT
+
+
+def _iso_date(text: str) -> str:
+    try:
+        return datetime.strptime(text, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected YYYY-MM-DD, got {text!r}") from None
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -170,6 +178,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     importer.add_argument(
         "--since",
+        type=_iso_date,
         metavar="YYYY-MM-DD",
         help="import only the sessions that started on or after this date",
     )

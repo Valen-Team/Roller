@@ -84,6 +84,11 @@ def test_pi_default_roots_explicit_file_and_cli_filters(tmp_path, monkeypatch, c
     assert not output.exists()
     assert _cli(*args, "--since", "2026-11-02") == 0
     assert "0 sessions" in capsys.readouterr().out
+    assert _cli(*args, "--since", "2026-9-1") == 0
+    assert "1 sessions" in capsys.readouterr().out
+    for since in ("12/01/2026", "2026-11-31", "yesterday"):
+        assert _cli(*args, "--since", since) == 2
+        assert f"expected YYYY-MM-DD, got '{since}'" in capsys.readouterr().err
     assert _cli(*args, "--project", "no-match") == 0
     assert "0 sessions" in capsys.readouterr().out
 
