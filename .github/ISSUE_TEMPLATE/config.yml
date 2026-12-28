@@ -1,11 +1,14 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Question or idea
+  - name: Question or idea (Discussions) / 问答与讨论
     url: https://github.com/Valen-Team/Roller/discussions
-    about: Ask a longer question or talk through a design idea in Discussions.
-  - name: Chat on Discord
+    about: Ask a question or discuss a design idea in Discussions. / 在讨论区提问或探讨设计方案。
+  - name: Chat on Discord / 加入 Discord 社区
     url: https://discord.gg/TcVX8ks7bw
-    about: Talk with maintainers and other contributors in real time.
-  - name: Security vulnerability
-    url: https://github.com/Valen-Team/Roller/security
-    about: Report a vulnerability privately, not in a public issue.
+    about: Talk with maintainers and contributors in real time. / 与维护者和社区成员实时交流。
+  - name: WeChat Community / 微信交流群
+    url: https://valen-team.github.io/community/
+    about: Get the latest WeChat group QR code and community links. / 获取最新微信交流群二维码与社区入口。
+  - name: Report a vulnerability privately / 私下报告安全漏洞
+    url: https://github.com/Valen-Team/Roller/security/advisories/new
+    about: Report security or privacy vulnerabilities privately via GitHub. / 安全或隐私漏洞请通过 GitHub 私下提交。
