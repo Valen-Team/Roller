@@ -285,6 +285,9 @@ CSV 原样保留标签。请通过电子表格的 CSV 导入对话框打开文�
 | [SkillsBench](https://valen-team.github.io/zh-Hans/roller/benches/skillsbench/) | `opencode` | 每个任务构建独立环境；分 with-skill 与 no-skill 两组运行，由官方 verifier 评分 |
 | [PinchBench](https://valen-team.github.io/zh-Hans/roller/benches/pinchbench/) | `openclaw` | 自动评分、LLM judge、混合评分与多 session 任务 |
 | [QwenClawBench](https://valen-team.github.io/zh-Hans/roller/benches/qwenclawbench/) | `openclaw` | 8 个领域的 100 个任务，支持单题多次运行 |
+| [ClawBench](examples/benchmarks/clawbench.yaml) | `openclaw` | v2 的 129 个浏览器任务，支持请求拦截和宽松、严格两种评审 |
+| [ClawProBench](examples/benchmarks/clawprobench.yaml) | `openclaw` | 26 个核心场景，支持工作区检查和 OpenClaw 原生工具 |
+| [Claw-Eval](examples/benchmarks/claw-eval.yaml) | `openclaw` | 300 个任务，涵盖模拟服务、多模态文件与用户多轮对话 |
 | [SWE-Bench Pro](https://valen-team.github.io/zh-Hans/roller/benches/swebench-pro/) | `openclaw` | 11 个仓库的 731 个软件工程任务，在官方实例镜像中用隐藏测试评分 |
 | [VIALS](https://valen-team.github.io/zh-Hans/roller/benches/vials/)（[Cookbook](examples/cookbook/vials-stirrup)） | `stirrup` | 161 道科学图像题，借助代码执行作答，由 LLM 判分；每题 3 次采样，报告 pass^3、avg@3、pass@3 |
 | [ZeroBench](https://valen-team.github.io/zh-Hans/roller/benches/zerobench/)（[Cookbook](examples/cookbook/zerobench-claude-code)） | `claude-code` | 100 道主问题或 334 道子问题，图像作为文件供 Agent 裁剪查看；采用官方严格的 `{final answer}` 规则无 judge 评分，报告 avg@k 与 pass@k |

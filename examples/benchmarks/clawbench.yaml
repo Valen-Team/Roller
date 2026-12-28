@@ -1,0 +1,19 @@
+benchmark:
+  id: clawbench
+  root: ${CLAWBENCH_ROOT}
+  variant: v2
+  environment:
+    CLAWBENCH_JUDGE_BASE_URL: ${ROLLER_JUDGE_BASE_URL}
+    CLAWBENCH_JUDGE_API_KEY: ${ROLLER_JUDGE_API_KEY}
+    CLAWBENCH_JUDGE_MODEL: ${ROLLER_JUDGE_MODEL}
+
+harness:
+  id: openclaw
+  image: roller-clawbench:2026.11.10
+
+execution:
+  run_name: clawbench-v2
+  network: bridge
+  wire_trace: "off"
+  keep_thinking: true
+  pass_env: [CLAWBENCH_EMAIL, CLAWBENCH_EMAIL_PASSWORD]

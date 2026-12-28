@@ -1,0 +1,14 @@
+benchmark:
+  id: clawprobench
+  root: ${CLAWPROBENCH_ROOT}
+  variant: core
+  extra:
+    runs_per_task: 3
+
+harness:
+  id: openclaw
+  image: roller-clawprobench:2026.11.10
+
+execution:
+  run_name: clawprobench-core
+  samples: 1

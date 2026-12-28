@@ -16,8 +16,8 @@ benchmark="$1"
 shift
 
 case "$benchmark" in
-  wildclawbench | pinchbench | qwenclawbench | skillsbench) ;;
-  *) fail "unsupported benchmark: $benchmark (expected wildclawbench, pinchbench, qwenclawbench, or skillsbench)" ;;
+  clawbench | clawprobench | claw-eval | wildclawbench | pinchbench | qwenclawbench | skillsbench) ;;
+  *) fail "unsupported benchmark: $benchmark (expected clawbench, clawprobench, claw-eval, wildclawbench, pinchbench, qwenclawbench, or skillsbench)" ;;
 esac
 
 exec "$script_dir/prepare-$benchmark.sh" "$@"

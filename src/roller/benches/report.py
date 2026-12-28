@@ -255,6 +255,8 @@ def _summary_lines(entry: Mapping[str, Any]) -> list[str]:
             lines.append(f"  pass rate   {_bar(pass_rate)} {pass_rate:.4f}")
         if isinstance(average, (int, float)):
             lines.append(f"  mean reward {_bar(average)} {average:.4f}")
+        for name, value in (entry.get("metrics") or {}).items():
+            lines.append(f"  {name:<12} {_number(value)}")
         return lines
     if isinstance(average, (int, float)):
         lines.append(f"  average  {_bar(average)} {average:.4f}")
@@ -271,9 +273,13 @@ def _row_metrics(entry: Mapping[str, Any]) -> str:
 
     scored = f"scored {entry['scored_count']}/{entry['task_count']}"
     if "pass_rate" in entry:
+        metrics = "".join(
+            f"  {key} {_number(value)}"
+            for key, value in (entry.get("metrics") or {}).items()
+        )
         return (
             f"pass {_number(entry.get('pass_rate'))}  "
-            f"reward {_number(entry.get('average'))}  {scored}"
+            f"reward {_number(entry.get('average'))}  {scored}{metrics}"
         )
     text = f"average {_number(entry.get('average'))}  {scored}"
     if entry["unscored_count"] and entry.get("scored_average") is not None:

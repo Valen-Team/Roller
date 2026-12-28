@@ -285,6 +285,9 @@ The CSV preserves labels verbatim. Use your spreadsheet's CSV import dialog and 
 | [SkillsBench](https://valen-team.github.io/roller/benches/skillsbench/) | `opencode` | One built environment per task; with-skill and no-skill runs scored by official verifiers |
 | [PinchBench](https://valen-team.github.io/roller/benches/pinchbench/) | `openclaw` | Automated, LLM-judge, hybrid and multi-session tasks |
 | [QwenClawBench](https://valen-team.github.io/roller/benches/qwenclawbench/) | `openclaw` | 100 tasks in 8 domains, with repeated runs per task |
+| [ClawBench](examples/benchmarks/clawbench.yaml) | `openclaw` | 129 v2 browser tasks with request interception and two judge rubrics |
+| [ClawProBench](examples/benchmarks/clawprobench.yaml) | `openclaw` | 26 core scenarios with workspace checks and OpenClaw-native tools |
+| [Claw-Eval](examples/benchmarks/claw-eval.yaml) | `openclaw` | 300 tasks with mock services, media and simulated users |
 | [SWE-Bench Pro](https://valen-team.github.io/roller/benches/swebench-pro/) | `openclaw` | 731 software-engineering tasks in 11 repositories, scored by hidden tests in official instance images |
 | [VIALS](https://valen-team.github.io/roller/benches/vials/) ([cookbook](examples/cookbook/vials-stirrup)) | `stirrup` | 161 scientific image questions answered with code execution, judged by an LLM; pass^3, avg@3 and pass@3 over three samples |
 | [ZeroBench](https://valen-team.github.io/roller/benches/zerobench/) ([cookbook](examples/cookbook/zerobench-claude-code)) | `claude-code` | The 100 main questions or the 334 sub-questions, images as files the agent crops and views; the official strict `{final answer}` rule scores them without a judge, with avg@k and pass@k over k samples |

@@ -1,0 +1,24 @@
+benchmark:
+  id: claw-eval
+  root: ${CLAW_EVAL_ROOT}
+  variant: all
+  extra:
+    runs_per_task: 3
+  environment:
+    CLAW_EVAL_JUDGE_BASE_URL: ${ROLLER_JUDGE_BASE_URL}
+    CLAW_EVAL_JUDGE_API_KEY: ${ROLLER_JUDGE_API_KEY}
+    CLAW_EVAL_JUDGE_MODEL: ${ROLLER_JUDGE_MODEL}
+
+model:
+  params:
+    input: [text, image]
+
+harness:
+  id: openclaw
+  image: roller-claw-eval:2026.11.10
+
+execution:
+  run_name: claw-eval
+  network: bridge
+  wire_trace: "off"
+  keep_thinking: true

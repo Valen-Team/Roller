@@ -221,12 +221,18 @@ class ExampleFilesTests(unittest.TestCase):
             "ROLLER_JUDGE_API_KEY": "judge-secret",
             "ROLLER_JUDGE_MODEL": "example-judge",
             "ROLLER_SEARCH_API_KEY": "search-secret",
+            "CLAWBENCH_ROOT": "/tmp/clawbench",
+            "CLAWPROBENCH_ROOT": "/tmp/clawprobench",
+            "CLAW_EVAL_ROOT": "/tmp/claw-eval",
             "WILDCLAWBENCH_ROOT": "/tmp/wildclawbench",
             "PINCHBENCH_ROOT": "/tmp/pinchbench",
             "QWENCLAWBENCH_ROOT": "/tmp/qwenclawbench",
             "SKILLSBENCH_ROOT": "/tmp/skillsbench",
         }
         cases = (
+            ("clawbench.yaml", (), "clawbench", "openclaw"),
+            ("clawprobench.yaml", (), "clawprobench", "openclaw"),
+            ("claw-eval.yaml", (), "claw-eval", "openclaw"),
             ("wildclawbench.yaml", (), "wildclawbench", "openclaw"),
             ("pinchbench.yaml", (), "pinchbench", "openclaw"),
             ("qwenclawbench.yaml", (), "qwenclawbench", "openclaw"),
@@ -253,7 +259,7 @@ class ExampleFilesTests(unittest.TestCase):
                     args = plan.collect_args
                     self.assertEqual(args.bench, benchmark)
                     self.assertEqual(args.harness, harness)
-                    if benchmark == "qwenclawbench":
+                    if benchmark in {"qwenclawbench", "clawprobench", "claw-eval"}:
                         self.assertEqual(args.bench_runs_per_task, 3)
                         self.assertEqual(args.samples, 1)
                     self.assertNotIn("model-secret", repr(vars(args)))

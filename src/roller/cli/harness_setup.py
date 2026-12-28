@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from roller.benches import missing_grader_env
+from roller.benches import BENCHES, binding_from_task_row, missing_grader_env
 from roller.cli.preflight import TaskResolution, _preflight_environment
 from roller.harness_registry import (
     HARNESSES,
@@ -142,9 +142,12 @@ def build_harness_setup(
         configs[name] = resolve(HARNESSES[name].configure)(args, inputs[name])
 
     for task in tasks:
+        harness = cli_harness or task.harness
+        binding = binding_from_task_row(task.raw)
+        if binding and binding.grade and (adapter := BENCHES.get(binding.name)):
+            adapter.validate_harness(harness, configs[harness])
         if not task.attach_images:
             continue
-        harness = cli_harness or task.harness
         if not HARNESSES[harness].attach_images:
             supported = ", ".join(
                 name for name, item in HARNESSES.items() if item.attach_images

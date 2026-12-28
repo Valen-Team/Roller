@@ -544,16 +544,7 @@ class GradedHarness(Harness):
         try:
             session.start()
             self._prepare_session(session)
-            for index, prompt in enumerate(self._prompts(request)):
-                remaining = request.timeout_seconds - (time.monotonic() - started)
-                if remaining <= 0:
-                    raise TimeoutError(f"task exceeded {request.timeout_seconds}s")
-                if (
-                    index < len(request.task.new_session)
-                    and request.task.new_session[index]
-                ):
-                    session.reset()
-                session.send(prompt, remaining)
+            self._run_turns(session, request, started)
             status = "ok"
         except (TimeoutError, subprocess.TimeoutExpired):
             status = "timeout"
@@ -570,6 +561,21 @@ class GradedHarness(Harness):
         if outcome is not None:
             self._attach(result, request, output_dir, outcome)
         return result
+
+    def _run_turns(
+        self, session: InteractiveSession, request: RunRequest, started: float
+    ) -> None:
+        """Drive the conversation. A bench with a simulated user may extend it."""
+        for index, prompt in enumerate(self._prompts(request)):
+            remaining = request.timeout_seconds - (time.monotonic() - started)
+            if remaining <= 0:
+                raise TimeoutError(f"task exceeded {request.timeout_seconds}s")
+            if (
+                index < len(request.task.new_session)
+                and request.task.new_session[index]
+            ):
+                session.reset()
+            session.send(prompt, remaining)
 
     def _grade_with_retries(
         self, session: InteractiveSession, request: RunRequest, status: str

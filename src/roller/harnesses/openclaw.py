@@ -256,7 +256,9 @@ exec node --input-type=module -e "$1"
         needs_proxy = (
             self.config.wire_trace_mode != "off"
             or not self.config.keep_thinking
-            or self.config.model_config is not None
+            # The optional reasoning proxy listens on the collector's loopback.
+            # With a private network and tracing off, use the model URL directly.
+            or (self.config.model_config is not None and self.config.network == "host")
         )
         if not needs_proxy:
             return

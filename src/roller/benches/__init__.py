@@ -21,6 +21,9 @@ from roller.benches.base import (
     binding_from_task_row,
     required_env,
 )
+from roller.benches.claw_eval import ClawEvalAdapter
+from roller.benches.clawbench import ClawBenchAdapter
+from roller.benches.clawprobench import ClawProBenchAdapter
 from roller.benches.pinchbench import PinchBenchAdapter
 from roller.benches.qwenclaw import QwenClawBenchAdapter
 from roller.benches.report import (
@@ -41,6 +44,9 @@ from roller.benches.zerobench import ZeroBenchAdapter
 BENCHES: dict[str, BenchAdapter] = {
     adapter.name: adapter
     for adapter in (
+        ClawBenchAdapter(),
+        ClawEvalAdapter(),
+        ClawProBenchAdapter(),
         PinchBenchAdapter(),
         QwenClawBenchAdapter(),
         SkillsBenchAdapter(),
@@ -98,6 +104,9 @@ __all__ = [
     "BenchAdapter",
     "BenchBinding",
     "BenchFormatError",
+    "ClawBenchAdapter",
+    "ClawEvalAdapter",
+    "ClawProBenchAdapter",
     "GradeSpec",
     "PinchBenchAdapter",
     "QwenClawBenchAdapter",

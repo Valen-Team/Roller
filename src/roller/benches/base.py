@@ -297,6 +297,10 @@ class BenchAdapter(ABC):
                 seen.setdefault(binding.category, None)
         return list(seen)
 
+    def validate_harness(self, name: str, config: Any) -> None:
+        """Check runtime requirements before launching or dry-running a bench."""
+        return None
+
     def wrap_harness(
         self,
         harness: Any,
