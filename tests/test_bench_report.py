@@ -199,6 +199,22 @@ class PerModelReportTests(unittest.TestCase):
 
 
 class DenominatorTests(unittest.TestCase):
+    def test_a_score_that_is_not_finite_counts_as_unscored(self) -> None:
+        for score in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(score=score):
+                report = mean_aggregate(
+                    [_row("t1", score=1.0), _row("t2", score=score)]
+                )
+
+                self.assertEqual(
+                    (
+                        report["average"],
+                        report["scored_count"],
+                        report["unscored_count"],
+                    ),
+                    (0.5, 1, 1),
+                )
+
     def test_unscored_samples_count_as_zero_in_headline_and_categories(self) -> None:
         rows = [
             _row("t1", score=1.0, category="alpha"),

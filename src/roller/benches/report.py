@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from html import escape
 from itertools import chain
@@ -17,7 +18,9 @@ def _numeric(scores: dict[str, Any]) -> dict[str, float]:
     return {
         key: float(value)
         for key, value in scores.items()
-        if isinstance(value, (int, float)) and not isinstance(value, bool)
+        if isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
     }
 
 
