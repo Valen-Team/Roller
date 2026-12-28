@@ -2,6 +2,13 @@
 
 Notable changes to Roller. Versions follow the tags of this repository and the `roller-agent` releases on PyPI.
 
+## Unreleased
+
+### Fixed
+
+- `roller export --format atif` now exports JSON-encoded tool arguments from Stirrup traces as objects. Existing runs can be exported again without collecting new samples.
+- `roller bench report` ignores non-finite grader scores and counts samples with no finite score as unscored. This also works for existing runs.
+
 ## 0.8.1 - 2026-12-24
 
 Roller 0.8.1 fixes OpenClaw 2026.11.10 session transcript reading and wrapped-JSON benchmark reporting, adds the optional Alibaba ROCK remote sandbox provider, shell completion (`roller completion`), JSON output for `roller doctor` and `roller bench list`, and Markdown/CSV benchmark reports.

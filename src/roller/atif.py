@@ -91,16 +91,32 @@ def _content(value: Any, images: dict[str, bytes]) -> str | list[dict[str, Any]]
     return parts
 
 
+def _tool_arguments(arguments: Any) -> dict[str, Any]:
+    if isinstance(arguments, Mapping):
+        return dict(arguments)
+    # Stirrup keeps the Chat Completions argument string in ACTF.
+    if isinstance(arguments, str):
+        try:
+            parsed = json.loads(arguments)
+            if isinstance(parsed, dict):
+                # Match the nesting and streaming encoder used by write_atif.
+                document = {"steps": [{"tool_calls": [{"arguments": parsed}]}]}
+                encoder = json.JSONEncoder(allow_nan=False, ensure_ascii=False)
+                for chunk in encoder.iterencode(document):
+                    chunk.encode("utf-8")
+                return parsed
+        except (ValueError, RecursionError):
+            pass
+    return {"value": arguments}
+
+
 def _tool_call(call: Mapping[str, Any]) -> dict[str, Any]:
     function = call.get("function")
     fields = function if isinstance(function, Mapping) else call
-    arguments = fields.get("arguments", {})
     result: dict[str, Any] = {
         "tool_call_id": str(call.get("id", "")),
         "function_name": str(fields.get("name", "")),
-        "arguments": dict(arguments)
-        if isinstance(arguments, Mapping)
-        else {"value": arguments},
+        "arguments": _tool_arguments(fields.get("arguments", {})),
     }
     extra = {
         key: value
