@@ -1,19 +1,21 @@
-Closes #<!-- the issue this pull request closes; delete the line if there is none -->
+<!-- English or Chinese is welcome. Remove API keys and private data before posting.
+中英文均可。提交前请移除 API 密钥与隐私信息。 -->
 
-## Problem
+Closes #<!-- issue number if applicable; delete this line otherwise -->
 
-<!-- What is wrong or missing, and how to observe it. Link the issue if there is one. -->
+## What changed and why / 改动与原因
 
-## Change
+<!-- Describe the problem and the user-visible change.
+说明要解决的问题以及用户可观察到的变化。 -->
 
-<!-- What this pull request does. -->
+## Verification / 验证
 
-## Verification
+<!-- Tests added or updated, commands run, and any real run you did (Harness, image, model). Note what was not covered.
+列出新增或更新的测试、运行的命令与实测情况（Harness、镜像、模型），并说明未覆盖的范围。 -->
 
-<!-- Tests added or updated, and any real run you did (Harness, image, model). Say what was not covered. -->
+## Checklist / 检查项
 
-## Checklist
-
-- [ ] `python -m pytest` and `ruff check` pass
-- [ ] Handbook updated in the website repository, in English and Chinese, where behaviour changed
-- [ ] `CHANGELOG.md` updated for a change users will notice
+- [ ] `python -m pytest`, `ruff check`, and `ruff format --check` pass locally / 本地已通过测试与代码检查
+- [ ] Website handbook updated in English and Chinese if user-visible behavior changed / 如涉及用户可见变更，已同步更新官网中英文文档
+- [ ] `CHANGELOG.md` updated for user-visible changes / 用户可见变更已更新 `CHANGELOG.md`
+- [ ] No credentials, private data, or unintended files included / 未包含凭据、隐私数据或无关文件

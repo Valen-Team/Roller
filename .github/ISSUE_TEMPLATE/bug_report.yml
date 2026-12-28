@@ -1,33 +1,23 @@
-name: Bug report
-description: Something in Roller does not work as documented
+name: Bug report / 问题反馈
+description: Report a reproducible bug in Roller. / 反馈 Roller 中可复现的故障或异常行为。
 labels: [bug]
 body:
-  - type: textarea
-    id: what-happened
+  - type: markdown
     attributes:
-      label: What happened
-      description: What you ran, what you expected and what you got. Remove API keys and other secrets from anything you paste.
-    validations:
-      required: true
-  - type: textarea
-    id: command
-    attributes:
-      label: Command
-      description: The full `roller` command, with keys removed.
-      render: bash
-    validations:
-      required: true
+      value: |
+        This report is public. Use sample data and remove API keys, tokens, or private details. [Report vulnerabilities privately](https://github.com/Valen-Team/Roller/security/advisories/new).
+        这里的内容会公开。请使用示例数据并移除密钥、令牌或隐私信息。[安全漏洞请私下报告](https://github.com/Valen-Team/Roller/security/advisories/new)。
   - type: input
     id: version
     attributes:
-      label: Roller version
-      description: Output of `roller --version`, or the commit if installed from source.
+      label: Version and environment / 版本与环境
+      description: Output of `roller --version` (or commit hash), OS, Python version, Docker/sandbox version, and Harness image tag. / 请提供 `roller --version`（或提交哈希）、操作系统、Python、Docker/沙盒版本及镜像标签。
     validations:
       required: true
   - type: dropdown
     id: harness
     attributes:
-      label: Harness
+      label: Harness / 运行时
       multiple: true
       options:
         - openclaw
@@ -37,22 +27,33 @@ body:
         - opencode
         - deepseek
         - pi
+        - stirrup
         - not Harness specific
     validations:
       required: true
-  - type: input
-    id: environment
+  - type: textarea
+    id: command
     attributes:
-      label: Environment
-      description: Operating system, Python version, Docker version, and the Harness image tag.
+      label: Command / 复现命令
+      description: The full `roller` command, with keys and private endpoints removed. / 完整的 `roller` 命令（请先脱敏密钥与内部地址）。
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Expected and actual behavior / 预期与实际结果
+      description: What you ran, what you expected, and what happened instead. / 说明你的操作、预期结果与实际结果。
+    validations:
+      required: true
   - type: input
     id: model
     attributes:
-      label: Model and API protocol
-      description: For example `gpt-5.5` over Responses, or `deepseek-v4.1-flash` over Chat Completions through a gateway.
+      label: Model and API protocol / 模型与接口协议
+      description: Optional. For example `gpt-5.5` over Responses, or an OpenAI-compatible Chat Completions endpoint. / 选填。例如模型名称与协议类型。
   - type: textarea
     id: logs
     attributes:
-      label: Error output
-      description: The error from the terminal and, for a failed sample, the `error` field of its `info.json`.
+      label: Logs or additional context / 日志或补充信息
+      description: Optional. Redacted terminal output or the `error` field of a failed sample's `info.json`. / 选填。脱敏后的终端报错或失败样本 `info.json` 中的 `error` 字段。
       render: text

@@ -1,23 +1,28 @@
-name: Feature request
-description: A capability Roller does not have yet
+name: Feature request / 功能建议
+description: Propose a new capability, Harness, benchmark, or improvement. / 提出新功能、Harness/基准适配或改进建议。
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Use sample data and keep private details out of this public issue.
+        请使用示例数据，避免在公开讨论中披露隐私信息。
   - type: textarea
     id: problem
     attributes:
-      label: Problem
-      description: What you are trying to do and where Roller stops you.
+      label: Problem or use case / 场景与问题
+      description: What you are trying to do and where Roller stops you. / 你希望完成什么任务，目前卡在哪里？
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposal
-      description: The behaviour you would like, for example a command, option, task field or output file.
+      label: Proposed behavior / 期望方案
+      description: The behavior you would like, such as a command, option, task field, Harness, or output format. / 描述期望的命令、参数、任务字段、Harness 或输出格式。
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives
-      description: Workarounds you use today, if any.
+      label: Alternatives or context / 替代方案或补充背景
+      description: Optional. Workarounds you use today or related references. / 选填。当前替代方案或参考链接。
