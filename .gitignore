@@ -10,3 +10,5 @@ runs/
 examples/env/*.env
 .benchmarks/
 .codebuddy/
+
+/out/contributor-cards/

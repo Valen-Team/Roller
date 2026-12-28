@@ -430,81 +430,26 @@ ruff format --check
 
 [CONTRIBUTING.md](CONTRIBUTING.md) describes the conventions for tests, documentation and the run lock, and [CHANGELOG.md](CHANGELOG.md) lists the changes in each release. Report a vulnerability as described in [SECURITY.md](SECURITY.md). Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-### Contributors
+<a id="contributors"></a>
+<a href="https://github.com/Valen-Team/Roller/tree/contributor-cards">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Valen-Team/Roller/contributor-cards/contributors-en-dark.svg">
+    <img src="https://raw.githubusercontent.com/Valen-Team/Roller/contributor-cards/contributors-en-light.svg" width="1080" alt="Roller contributors">
+  </picture>
+</a>
 
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/Liuziyu77"><img src="https://github.com/Liuziyu77.png?size=128" width="64" height="64" alt="Liuziyu77"><br><sub><b>Liuziyu77</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/yph22"><img src="https://github.com/yph22.png?size=128" width="64" height="64" alt="yph22"><br><sub><b>yph22</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/SYuan03"><img src="https://github.com/SYuan03.png?size=128" width="64" height="64" alt="SYuan03"><br><sub><b>SYuan03</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Dodojordi"><img src="https://github.com/Dodojordi.png?size=128" width="64" height="64" alt="Dodojordi"><br><sub><b>Dodojordi</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Nina-Hyn"><img src="https://github.com/Nina-Hyn.png?size=128" width="64" height="64" alt="Nina-Hyn"><br><sub><b>Nina-Hyn</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Credica"><img src="https://github.com/Credica.png?size=128" width="64" height="64" alt="Credica"><br><sub><b>Credica</b></sub></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/Orion-DH"><img src="https://github.com/Orion-DH.png?size=128" width="64" height="64" alt="Orion-DH"><br><sub><b>Orion-DH</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/MqLeet"><img src="https://github.com/MqLeet.png?size=128" width="64" height="64" alt="MqLeet"><br><sub><b>MqLeet</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/llreda"><img src="https://github.com/llreda.png?size=128" width="64" height="64" alt="llreda"><br><sub><b>llreda</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/yuhangzang"><img src="https://github.com/yuhangzang.png?size=128" width="64" height="64" alt="yuhangzang"><br><sub><b>yuhangzang</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/arpitgoswami"><img src="https://github.com/arpitgoswami.png?size=128" width="64" height="64" alt="arpitgoswami"><br><sub><b>arpitgoswami</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/s1reyash"><img src="https://github.com/s1reyash.png?size=128" width="64" height="64" alt="s1reyash"><br><sub><b>s1reyash</b></sub></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/Aadithya-kl"><img src="https://github.com/Aadithya-kl.png?size=128" width="64" height="64" alt="Aadithya-kl"><br><sub><b>Aadithya-kl</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/orshih6"><img src="https://github.com/orshih6.png?size=128" width="64" height="64" alt="orshih6"><br><sub><b>orshih6</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/WEIXILIN0307"><img src="https://github.com/WEIXILIN0307.png?size=128" width="64" height="64" alt="WEIXILIN0307"><br><sub><b>WEIXILIN0307</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/0xjoma"><img src="https://github.com/0xjoma.png?size=128" width="64" height="64" alt="0xjoma"><br><sub><b>0xjoma</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/63896559"><img src="https://github.com/63896559.png?size=128" width="64" height="64" alt="63896559"><br><sub><b>63896559</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/hskl18"><img src="https://github.com/hskl18.png?size=128" width="64" height="64" alt="hskl18"><br><sub><b>hskl18</b></sub></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/ChrisEvans2"><img src="https://github.com/ChrisEvans2.png?size=128" width="64" height="64" alt="ChrisEvans2"><br><sub><b>ChrisEvans2</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/ZiyanZhuang"><img src="https://github.com/ZiyanZhuang.png?size=128" width="64" height="64" alt="ZiyanZhuang"><br><sub><b>ZiyanZhuang</b></sub></a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/hdygxsj"><img src="https://github.com/hdygxsj.png?size=128" width="64" height="64" alt="hdygxsj"><br><sub><b>hdygxsj</b></sub></a>
-    </td>
-  </tr>
-</table>
+<details>
+<summary>Contributor profiles</summary>
+
+[View the latest contributor profiles](https://github.com/Valen-Team/Roller/tree/contributor-cards)
+
+<!-- profiles:start -->
+
+[@Liuziyu77](https://github.com/Liuziyu77) · [@yph22](https://github.com/yph22) · [@SYuan03](https://github.com/SYuan03) · [@Dodojordi](https://github.com/Dodojordi) · [@Nina-Hyn](https://github.com/Nina-Hyn) · [@Credica](https://github.com/Credica) · [@Orion2AI](https://github.com/Orion2AI) · [@MqLeet](https://github.com/MqLeet) · [@llreda](https://github.com/llreda) · [@yuhangzang](https://github.com/yuhangzang) · [@arpitgoswami](https://github.com/arpitgoswami) · [@s1reyash](https://github.com/s1reyash) · [@Aadithya-kl](https://github.com/Aadithya-kl) · [@orshih6](https://github.com/orshih6) · [@WEIXILIN0307](https://github.com/WEIXILIN0307) · [@0xjoma](https://github.com/0xjoma) · [@63896559](https://github.com/63896559) · [@hskl18](https://github.com/hskl18) · [@ChrisEvans2](https://github.com/ChrisEvans2) · [@ZiyanZhuang](https://github.com/ZiyanZhuang) · [@hdygxsj](https://github.com/hdygxsj) · [@wenkangwei](https://github.com/wenkangwei) · [@TuanDanhng](https://github.com/TuanDanhng) · [@DX39062](https://github.com/DX39062)
+
+<!-- profiles:end -->
+
+</details>
 
 <a id="more-from-valen-team"></a>
 
