@@ -116,7 +116,7 @@ class DeepSeekSession(BridgeSession):
     runner_source = RUNNER_PATH
     raw_trace_schema = "roller.deepseek-events/v1"
     api_key_name = "DEEPSEEK_API_KEY"
-    default_api_base = "https://api.deepseek.com"
+    default_api_base = "https://api.deepseek.com/anthropic"
     assets = (
         ("journal.mjs", PLUGIN, "journal plugin copy"),
         ("roller.patch.yml", STATE + "/roller.patch.yml", "profile patch copy"),
@@ -273,7 +273,7 @@ def configure(args: argparse.Namespace, inputs: HarnessInputs) -> DeepSeekConfig
         inputs.requests,
         cli_harness=inputs.cli_harness,
         harness="deepseek",
-        api_base=config.api_base or "https://api.deepseek.com",
+        api_base=config.api_base or DeepSeekSession.default_api_base,
         default_effort=config.reasoning_effort,
         effort_validator=deepseek_effort,
         capabilities=inputs.thinking_capabilities,
@@ -294,7 +294,7 @@ def run_settings(
                 "network": args.network,
             }
         ),
-        "api_base": inputs.api_base or "https://api.deepseek.com",
+        "api_base": inputs.api_base or DeepSeekSession.default_api_base,
         "api_key_env": inputs.api_key_env,
         "reasoning_effort": args.thinking,
         "max_steps": args.deepseek_max_steps,

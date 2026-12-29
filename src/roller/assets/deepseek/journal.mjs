@@ -32,7 +32,8 @@ export function apply(ctx) {
   }
   globalThis.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : input.url ?? String(input);
-    if (new URL(url).pathname.endsWith('/chat/completions')) {
+    const pathname = new URL(url).pathname;
+    if (pathname.endsWith('/chat/completions') || pathname.endsWith('/messages')) {
       const config = JSON.parse(readFileSync('/roller/deepseek-state/turn.json', 'utf8'));
       if (turn !== config.turn) { turn = config.turn; count = 0; }
       if (++count > config.max_steps) {
@@ -43,8 +44,8 @@ export function apply(ctx) {
       }
       if (typeof init?.body !== 'string') throw new Error('DeepSeek request body is not serialized JSON');
       const body = JSON.parse(init.body);
-      if (Array.isArray(body.tools) && body.tools.some(tool => DELEGATION_TOOLS.has(tool.function?.name))) {
-        body.tools = body.tools.filter(tool => !DELEGATION_TOOLS.has(tool.function?.name));
+      if (Array.isArray(body.tools) && body.tools.some(tool => DELEGATION_TOOLS.has(tool.function?.name ?? tool.name))) {
+        body.tools = body.tools.filter(tool => !DELEGATION_TOOLS.has(tool.function?.name ?? tool.name));
         init = {...init, body: JSON.stringify(body)};
       }
       appendFileSync(journal, JSON.stringify({type: 'request', turn, body}) + '\n');

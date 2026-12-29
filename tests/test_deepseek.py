@@ -321,9 +321,10 @@ class DeepSeekProfileTests(unittest.TestCase):
         ):
             self.assertIn(f"'{name}'", source)
         self.assertIn(
-            "body.tools.filter(tool => !DELEGATION_TOOLS.has(tool.function?.name))",
+            "body.tools.filter(tool => !DELEGATION_TOOLS.has(tool.function?.name ?? tool.name))",
             source,
         )
+        self.assertIn("pathname.endsWith('/messages')", source)
 
     def test_invalid_profile_and_permission_mode(self):
         for settings in (
@@ -747,6 +748,139 @@ class DeepSeekHarnessTests(unittest.TestCase):
             args = ["collect", "--tasks", str(tasks), "--dry-run"]
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(_collect(_build_parser().parse_args(args)), 0)
+
+    def test_anthropic_messages_and_flat_tool_result_convert_to_actf(self):
+        from roller.actf.deepseek import deepseek_events_to_actf
+        from roller.harnesses.deepseek import DeepSeekSession
+
+        self.assertEqual(
+            DeepSeekSession.default_api_base, "https://api.deepseek.com/anthropic"
+        )
+        self.assertNotIn("{{cwd}}", RUNNER_PATH.read_text(encoding="utf-8"))
+
+        events = [
+            {
+                "type": "request",
+                "turn": 1,
+                "body": {
+                    "model": "deepseek-flash",
+                    "system": "You are running a Roller task.",
+                    "tools": [
+                        {
+                            "name": "bash",
+                            "description": "Run bash",
+                            "input_schema": {
+                                "type": "object",
+                                "properties": {"command": {"type": "string"}},
+                            },
+                        }
+                    ],
+                    "messages": [
+                        {"role": "user", "content": [{"type": "text", "text": "pwd"}]}
+                    ],
+                },
+            },
+            {
+                "type": "notification",
+                "method": "session.event",
+                "payload": {
+                    "event": {
+                        "type": "turn/start",
+                        "time": 1000,
+                        "data": {"turn": 1},
+                    }
+                },
+            },
+            {
+                "type": "notification",
+                "method": "session.event",
+                "payload": {
+                    "event": {
+                        "type": "user/message",
+                        "time": 1001,
+                        "surfaceOp": "append",
+                        "data": {"content": [{"type": "text", "text": "pwd"}]},
+                    }
+                },
+            },
+            {
+                "type": "notification",
+                "method": "session.event",
+                "payload": {
+                    "event": {
+                        "type": "assistant/message",
+                        "time": 1002,
+                        "surfaceOp": "append",
+                        "data": {
+                            "message": {
+                                "role": "assistant",
+                                "content": [
+                                    {
+                                        "type": "tool-call",
+                                        "id": "call_1",
+                                        "name": "bash",
+                                        "arguments": '{"command": "pwd"}',
+                                    }
+                                ],
+                            }
+                        },
+                    }
+                },
+            },
+            {
+                "type": "notification",
+                "method": "session.event",
+                "payload": {
+                    "event": {
+                        "type": "tool/result",
+                        "time": 1003,
+                        "surfaceOp": "append",
+                        "data": {
+                            "message": {
+                                "role": "tool",
+                                "toolCallId": "call_1",
+                                "isError": False,
+                                "content": [{"type": "text", "text": "/roller/workspace"}],
+                            }
+                        },
+                    }
+                },
+            },
+            {
+                "type": "notification",
+                "method": "session.event",
+                "payload": {
+                    "event": {
+                        "type": "assistant/message",
+                        "time": 1004,
+                        "surfaceOp": "append",
+                        "data": {
+                            "message": {
+                                "role": "assistant",
+                                "content": [{"type": "text", "text": "Done."}],
+                            }
+                        },
+                    }
+                },
+            },
+            {
+                "type": "notification",
+                "method": "session.event",
+                "payload": {
+                    "event": {
+                        "type": "turn/end",
+                        "time": 1005,
+                        "data": {"turn": 1, "reason": {"kind": "completed"}},
+                    }
+                },
+            },
+        ]
+        actf = deepseek_events_to_actf(events)
+        self.assertEqual(len(actf.get("steps", [])), 2)
+        serialized = json.dumps(actf)
+        self.assertIn("You are running a Roller task.", serialized)
+        self.assertIn("bash", serialized)
+        self.assertIn("/roller/workspace", serialized)
 
 
 if __name__ == "__main__":

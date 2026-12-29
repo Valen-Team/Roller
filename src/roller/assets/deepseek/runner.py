@@ -84,7 +84,7 @@ def serve(config):
                     {
                         "id": "system-prompt",
                         "config": {
-                            "personaSuffix": "Your working directory is {{cwd}}.\n\n"
+                            "personaSuffix": f"Your working directory is {os.getcwd()}.\n\n"
                             + config["system_prompt"]
                         },
                     }

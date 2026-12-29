@@ -47,15 +47,35 @@ def _request_images(events) -> list[str]:
     for event in events:
         if event.get("type") != "request":
             continue
-        sent = [
-            block["image_url"]["url"]
-            for message in event["body"].get("messages", [])
-            if message.get("role") == "user"
-            and isinstance(message.get("content"), list)
-            and message["content"][:1] == [TOOL_IMAGES_HEADER]
-            for block in message["content"][1:]
-            if block.get("type") == "image_url"
-        ]
+        sent: list[str] = []
+        for message in event["body"].get("messages", []):
+            if message.get("role") != "user" or not isinstance(
+                message.get("content"), list
+            ):
+                continue
+            for block in message["content"]:
+                if block.get("type") == "image_url":
+                    sent.append(block["image_url"]["url"])
+                elif block.get("type") == "image" and isinstance(
+                    block.get("source"), dict
+                ):
+                    src = block["source"]
+                    if src.get("type") == "base64" and src.get("data"):
+                        sent.append(
+                            f"data:{src.get('media_type', 'image/png')};base64,{src['data']}"
+                        )
+                elif block.get("type") == "tool_result" and isinstance(
+                    block.get("content"), list
+                ):
+                    for sub in block["content"]:
+                        if sub.get("type") == "image" and isinstance(
+                            sub.get("source"), dict
+                        ):
+                            src = sub["source"]
+                            if src.get("type") == "base64" and src.get("data"):
+                                sent.append(
+                                    f"data:{src.get('media_type', 'image/png')};base64,{src['data']}"
+                                )
         # Each request resends the history, so the longest list is the full one.
         if len(sent) > len(images):
             images = sent
@@ -96,10 +116,38 @@ def deepseek_events_to_actf(
         if event.get("type") != "request":
             continue
         for tool in event["body"].get("tools", []):
-            name = tool.get("function", {}).get("name")
-            if not name or (name in schemas and schemas[name] != tool):
+            if "function" in tool:
+                name = tool.get("function", {}).get("name")
+                norm_tool = deepcopy(tool)
+            else:
+                name = tool.get("name")
+                norm_tool = {
+                    "type": "function",
+                    "function": {
+                        "name": name,
+                        "description": tool.get("description", ""),
+                        "parameters": deepcopy(
+                            tool.get(
+                                "input_schema", {"type": "object", "properties": {}}
+                            )
+                        ),
+                    },
+                }
+            if not name or (name in schemas and schemas[name] != norm_tool):
                 raise ValueError("DeepSeek tool schema is missing or changed")
-            schemas[name] = deepcopy(tool)
+            schemas[name] = norm_tool
+        top_sys = event["body"].get("system")
+        if isinstance(top_sys, str) and top_sys:
+            if top_sys not in systems:
+                systems.append(top_sys)
+        elif isinstance(top_sys, list):
+            joined = "\n".join(
+                b.get("text", "")
+                for b in top_sys
+                if isinstance(b, dict) and b.get("type") == "text"
+            )
+            if joined and joined not in systems:
+                systems.append(joined)
         for message in event["body"].get("messages", []):
             if message.get("role") == "system":
                 content = message["content"]
@@ -136,6 +184,31 @@ def deepseek_events_to_actf(
             )
         message = data if kind == "user/message" else data["message"]
         if kind == "tool/result":
+            # dsh 0.2.2rc2 emits flat role="tool" messages carrying toolCallId
+            # on the message itself; older fixtures wrap tool-result blocks.
+            if message.get("toolCallId") and not any(
+                b.get("type") == "tool-result" for b in message["content"]
+            ):
+                call_id = message.get("toolCallId")
+                if call_id not in calls or call_id in results:
+                    raise ValueError("DeepSeek tool result has no unique matching call")
+                results.add(call_id)
+                rows.append(
+                    {
+                        "type": "message",
+                        "timestamp": timestamp,
+                        "message": {
+                            "role": "toolResult",
+                            "toolCallId": call_id,
+                            "toolName": calls[call_id],
+                            "content": _tool_result_content(
+                                message["content"], images
+                            ),
+                            "isError": message.get("isError", False),
+                        },
+                    }
+                )
+                continue
             for block in message["content"]:
                 call_id = block.get("toolCallId")
                 if (
