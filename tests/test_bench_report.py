@@ -571,7 +571,7 @@ class BenchReportCommandTests(unittest.TestCase):
             "grade": {"code": GRADER},
         }
         rows = [
-            {"id": "scored", "prompt": "x", "bench": bench},
+            {"id": "scored", "prompt": "a\u0085b\u2028c\u2029d", "bench": bench},
             {"id": "failed", "prompt": "x", "bench": bench},
             {"id": "plain", "prompt": "x"},
         ]
@@ -584,6 +584,12 @@ class BenchReportCommandTests(unittest.TestCase):
             ("wrapped.json", json.dumps({"tasks": rows}), "utf-8"),
             ("bom.json", json.dumps(rows), "utf-8-sig"),
             ("bom.jsonl", "\n".join(map(json.dumps, rows)), "utf-8-sig"),
+            # bench export writes Unicode separators inside prompts literally.
+            (
+                "unicode.jsonl",
+                "\n".join(json.dumps(row, ensure_ascii=False) for row in rows),
+                "utf-8",
+            ),
         )
         for name, contents, encoding in manifests:
             with self.subTest(manifest=name):
@@ -601,6 +607,7 @@ class BenchReportCommandTests(unittest.TestCase):
                     (2, 1, 1),
                 )
                 self.assertEqual(report["average"], 0.5)
+                self.assertEqual(report["categories"]["alpha"]["average"], 0.5)
                 self.assertEqual(
                     [row["task_id"] for row in report["tasks"]], ["scored", "failed"]
                 )

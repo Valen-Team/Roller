@@ -6,6 +6,12 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 ### Fixed
 
+- Codex skips subagent and internal session files even when they omit the parent thread ID. An empty or truncated sibling file no longer prevents Roller from finding the main session.
+- New SkillsBench runs treat non-finite verifier rewards as grading failures. To apply the fix to an older experiment, start a new run and regenerate any exported task list.
+- With `--claude-chat-completions`, `--claude-unique-tool-ids` now repairs repeated tool IDs in both streamed and non-streamed replies. Captured calls use the same IDs that Claude Code receives.
+- When the OpenClaw transcript SDK is unavailable, Roller now reads the latest reply even if its text contains Unicode line separators.
+- OpenAI Responses capture preserves Unicode line separators in streamed text and recognizes streams that use carriage returns between events.
+- `roller bench report` keeps samples that failed before grading in the overall and category averages when a JSONL task contains Unicode line breaks. Rerun the report on existing runs to refresh the scores.
 - With `--codex-chat-completions`, Roller now reports streams that end with `length` or `content_filter` as incomplete. If this is the final response, Roller excludes the sample from SFT exports and records `token_limit` or `content_filter`, respectively. The fix applies to new collections.
 - `roller collect --resume` now preserves the recorded `--claude-tool-images-inline` placement when validating or rebuilding compaction SFT segments. Previously, resume rebuilt those windows with `images_inline=False`, overwriting inline tool images with a synthetic user image message or forcing a rerun when a later `window_break` shifted message indices. Existing runs collected with `--claude-tool-images-inline` can be resumed to repair segments rewritten by an earlier resume.
 - `roller export --format atif` now exports JSON-encoded tool arguments from Stirrup traces as objects. Existing runs can be exported again without collecting new samples.

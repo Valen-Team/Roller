@@ -695,6 +695,66 @@ Complete the demo.
         self.assertEqual(binding.grade.timeout_seconds, 60)
         self.assertIn("timeout=30", binding.grade.code)
 
+    def test_skillsbench_verifier_rejects_non_finite_rewards(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            row = SkillsBenchAdapter().load(root)[0]
+            binding = binding_from_task_row(row)
+            assert binding is not None and binding.grade is not None
+            namespace = {}
+            exec(binding.grade.code, namespace)  # noqa: S102 - validate exported grader
+
+            # Stand in for the verifier process and its container-only paths.
+            reward = mock.Mock()
+            paths = {"/logs/verifier/reward.txt": reward, "/tests": root / "tests"}
+            namespace["Path"] = mock.Mock(side_effect=lambda p: paths.get(p, Path(p)))
+            namespace["Path"].home.return_value = root
+            namespace["subprocess"] = mock.Mock()
+            grade = namespace[binding.grade.entrypoint]
+            for value in ("NaN", "inf", "-inf", "1e400"):
+                reward.read_text.return_value = value
+                with (
+                    self.subTest(value=value),
+                    self.assertRaisesRegex(RuntimeError, "reward must be finite"),
+                ):
+                    grade(str(root), **binding.grade.kwargs)
+
+            reward.read_text.return_value = "0.75"
+            self.assertEqual(
+                grade(str(root), **binding.grade.kwargs)["overall_score"], 0.75
+            )
+
+    def test_skillsbench_resume_keeps_only_the_exact_previous_grader(self):
+        from roller.cli.collect import _jsonl_equivalent
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            row = SkillsBenchAdapter().load(root)[0]
+            current = json.dumps(row).encode()
+            path = root / "tasks.jsonl"
+            path.write_bytes(current)
+            tasks = load_tasks(path)
+            grade = row["bench"]["grade"]
+            # The 0.8.1 verifier clamped immediately after float conversion.
+            code = grade["code"]
+            grade["code"] = (
+                code[: code.index("    import math")]
+                + code[code.index("    payload = {") :]
+            )
+            old = json.dumps(row).encode()
+            grade["code"] += "# unrelated edit"
+            self.assertFalse(
+                _jsonl_equivalent(
+                    json.dumps(row).encode(), current, skillsbench_tasks=tasks
+                )
+            )
+            self.assertEqual(tasks[0].raw["bench"]["grade"]["code"], code)
+            self.assertTrue(_jsonl_equivalent(old, current, skillsbench_tasks=tasks))
+            self.assertEqual(
+                tasks[0].raw["bench"]["grade"]["code"],
+                json.loads(old)["bench"]["grade"]["code"],
+            )
+
     def test_skillsbench_verifier_timeout_multiplier_is_not_capped(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             row = SkillsBenchAdapter().load(

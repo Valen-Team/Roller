@@ -128,7 +128,7 @@ stop_reason = ''
 error_message = ''
 if files:
     rows = []
-    for line in files[0].read_text(errors='replace').splitlines():
+    for line in files[0].read_text(encoding='utf-8', errors='replace').split('\\n'):
         try:
             rows.append(json.loads(line))
         except json.JSONDecodeError:

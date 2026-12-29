@@ -40,7 +40,8 @@ def task_rows(
             rows = payload if isinstance(payload, list) else [payload]
         except json.JSONDecodeError:
             try:
-                rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+                # Unicode line separators inside JSON strings belong to the task.
+                rows = [json.loads(line) for line in text.split("\n") if line.strip()]
             except json.JSONDecodeError:
                 continue
         return {

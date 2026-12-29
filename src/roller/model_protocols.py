@@ -167,10 +167,11 @@ def responses_response(payload: bytes, content_type: str) -> dict[str, Any]:
         result = json.loads(payload)
     else:
         result = None
-        for frame in payload.decode("utf-8").replace("\r\n", "\n").split("\n\n"):
+        stream = payload.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        for frame in stream.split("\n\n"):
             data = "\n".join(
                 line[5:].lstrip()
-                for line in frame.splitlines()
+                for line in frame.split("\n")
                 if line.startswith("data:")
             )
             if not data or data == "[DONE]":

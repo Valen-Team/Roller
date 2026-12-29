@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +44,11 @@ RESOURCE_KEYS = {
     "storage_mb",
     "gpus",
 }
+
+_FINITE_REWARD_CHECK = """    import math
+    if not math.isfinite(reward):
+        raise RuntimeError("SkillsBench verifier reward must be finite")
+"""
 
 _VERIFIER_RUNNER = r"""
 import os
@@ -143,6 +148,7 @@ def roller_grade(workspace_path, task_workspace, verifier_env):
         reward = float(reward_path.read_text(encoding="utf-8").strip())
     except ValueError as exc:
         raise RuntimeError("SkillsBench verifier reward is not numeric") from exc
+__REWARD_CHECK__
     payload = {
         "overall_score": max(0.0, min(1.0, reward)),
         "passed": reward > 0,
@@ -156,7 +162,13 @@ def roller_grade(workspace_path, task_workspace, verifier_env):
         payload["score_eligible"] = False
         payload["error"] = infrastructure_error
     return payload
-"""
+""".replace("__REWARD_CHECK__\n", _FINITE_REWARD_CHECK)
+
+
+def use_legacy_verifier(row: Mapping[str, Any]) -> None:
+    """Reproduce the grader embedded in SkillsBench snapshots through 0.8.1."""
+    grade = row["bench"]["grade"]
+    grade["code"] = grade["code"].replace(_FINITE_REWARD_CHECK, "")
 
 
 _INFRASTRUCTURE_OUTPUT_MARKERS = (

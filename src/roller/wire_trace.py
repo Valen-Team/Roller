@@ -323,15 +323,16 @@ class _ProxyHandler(BaseHTTPRequestHandler):
         # Rewrites of the response's JSON. The first shapes what the records
         # keep too; the second only what the Harness reads.
         recorded = delivered = None
+        route = self.path.split("?", 1)[0].rstrip("/")
+        repair_tool_ids = (
+            proxy.tool_id_mappings_path is not None
+            and self.command == "POST"
+            and route.endswith("/messages")
+        )
         if content_encoding in ("", "identity") and not bridged:
-            route = self.path.split("?", 1)[0].rstrip("/")
             if tokens is not None:
                 recorded = tokens.take
-            elif (
-                proxy.tool_id_mappings_path is not None
-                and self.command == "POST"
-                and route.endswith("/messages")
-            ):
+            elif repair_tool_ids:
                 # Records and captures keep the IDs Claude Code received.
                 recorded = proxy.repair_tool_ids
             if proxy.normalize_reasoning_replay and route.endswith("/chat/completions"):
@@ -341,6 +342,9 @@ class _ProxyHandler(BaseHTTPRequestHandler):
                 stream = bridge.Stream(request)
 
                 def deliver(translated: list[dict[str, Any]]) -> None:
+                    if repair_tool_ids:
+                        for event in translated:
+                            proxy.repair_tool_ids(event)
                     payload = b"".join(map(_sse, translated))
                     if payload:
                         observe(payload)
@@ -363,6 +367,8 @@ class _ProxyHandler(BaseHTTPRequestHandler):
                     if tokens is not None:
                         tokens.add(chat_body)
                     message = bridge.response(chat_body)
+                    if repair_tool_ids:
+                        proxy.repair_tool_ids(message)
                 else:
                     message = bridge.error(status, payload)
                 payload = json.dumps(message, ensure_ascii=False).encode("utf-8")

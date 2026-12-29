@@ -105,6 +105,11 @@ After the agent exits, Roller copies `verifier/` into the container, runs
 files while solving the task. Agent timeouts, agent errors, verifier errors, and infrastructure
 errors remain in the report but do not count toward the pass rate or mean reward.
 
+On the main branch after 0.8.1, a non-finite reward such as `NaN` or infinity
+counts as a grading failure. Resuming a run keeps its original grader. To apply
+the fix, start a new run and regenerate any task list from `roller bench export`.
+Rebuilding a report cannot recover a reward already recorded as a finite score.
+
 ## Network, cache, and current limits
 
 The first run of a task may download a large set of dependencies. Docker builds, task containers,

@@ -8,16 +8,20 @@ import unittest
 from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from roller.actf.claude_code import claude_code_events_to_actf
+from roller.capture import read_jsonl
 from roller.collector import Collector
 from roller.harnesses.claude_code import (
     TOOL_ID_MAPPINGS_NAME,
     ClaudeCodeConfig,
     ClaudeCodeHarness,
 )
+from roller.model_protocols import anthropic_response
 from roller.sft import actf_to_sft
+from roller.token_ids import TOKEN_IDS_FILE
 from roller.tool_id_identity import ToolIdRegistry, scope_claude_tool_ids
 from roller.wire_trace import WireTraceProxy
 
@@ -214,7 +218,7 @@ class ToolIdRepairProxyTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.responses: list[tuple[str, bytes, str]] = []
+        self.responses: list[tuple[str, bytes, str] | tuple[int, str, bytes, str]] = []
         self.request_headers: list[dict[str, str]] = []
         owner = self
 
@@ -227,8 +231,13 @@ class ToolIdRepairProxyTests(unittest.TestCase):
                 owner.request_headers.append(
                     {key.lower(): value for key, value in self.headers.items()}
                 )
-                content_type, payload, encoding = owner.responses.pop(0)
-                self.send_response(200)
+                entry = owner.responses.pop(0)
+                if len(entry) == 4:
+                    status, content_type, payload, encoding = entry
+                else:
+                    status = 200
+                    content_type, payload, encoding = entry
+                self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(payload)))
                 if encoding:
@@ -384,6 +393,254 @@ class ToolIdRepairProxyTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "tool ID repair requires"),
             ):
                 ClaudeCodeConfig(unique_tool_ids=True, **options)
+
+    @staticmethod
+    def chat_stream(
+        *call_ids: str, prompt_tokens: list[int], completion_tokens: list[int]
+    ) -> bytes:
+        chunks = [
+            {
+                "id": "chatcmpl-stream",
+                "model": "m",
+                "prompt_token_ids": prompt_tokens,
+                "choices": [{"index": 0, "delta": {"role": "assistant"}}],
+            },
+            *[
+                {
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": index,
+                                        "id": call_id,
+                                        "type": "function",
+                                        "function": {
+                                            "name": "Read",
+                                            "arguments": '{"file_path":"a"}',
+                                        },
+                                    }
+                                ]
+                            },
+                        }
+                    ]
+                }
+                for index, call_id in enumerate(call_ids)
+            ],
+            {
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {},
+                        "finish_reason": "tool_calls",
+                        "token_ids": completion_tokens,
+                        "logprobs": {
+                            "content": [
+                                {"token": "t", "logprob": -0.25}
+                                for _ in completion_tokens
+                            ]
+                        },
+                    }
+                ]
+            },
+            {
+                "choices": [],
+                "usage": {
+                    "prompt_tokens": len(prompt_tokens),
+                    "completion_tokens": len(completion_tokens),
+                },
+            },
+        ]
+        frames = [f"data: {json.dumps(chunk)}\n\n" for chunk in chunks]
+        return "".join([*frames, "data: [DONE]\n\n"]).encode()
+
+    @staticmethod
+    def chat_json(
+        *call_ids: str, prompt_tokens: list[int], completion_tokens: list[int]
+    ) -> bytes:
+        return json.dumps(
+            {
+                "id": "chatcmpl-json",
+                "model": "m",
+                "prompt_token_ids": prompt_tokens,
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "tool_calls",
+                        "token_ids": completion_tokens,
+                        "logprobs": {
+                            "content": [
+                                {"token": "t", "logprob": -0.5}
+                                for _ in completion_tokens
+                            ]
+                        },
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": call_id,
+                                    "type": "function",
+                                    "function": {
+                                        "name": "Read",
+                                        "arguments": '{"file_path":"b"}',
+                                    },
+                                }
+                                for call_id in call_ids
+                            ],
+                        },
+                    }
+                ],
+                "usage": {
+                    "prompt_tokens": len(prompt_tokens),
+                    "completion_tokens": len(completion_tokens),
+                },
+            }
+        ).encode()
+
+    def post_status(
+        self, proxy: WireTraceProxy, path: str = "/v1/messages?beta=true"
+    ) -> tuple[int, bytes]:
+        request = Request(
+            proxy.proxy_base_url + path,
+            data=b'{"model":"m","messages":[]}',
+            headers={"Content-Type": "application/json", "Accept-Encoding": "gzip"},
+        )
+        try:
+            response = build_opener(ProxyHandler({})).open(request, timeout=5)
+        except HTTPError as exc:
+            response = exc
+        with response:
+            return response.code, response.read()
+
+    def test_bridged_messages_responses_repair_repeated_tool_ids(self) -> None:
+        proxy = self.start(
+            unique_tool_ids=True,
+            chat_completions=True,
+            capture_calls=True,
+            token_ids=True,
+        )
+        self.responses = [
+            (
+                "text/event-stream",
+                self.chat_stream("call_0", prompt_tokens=[1, 2], completion_tokens=[3]),
+                "",
+            ),
+            (
+                "text/event-stream",
+                self.chat_stream(
+                    "call_0",
+                    "call_0",
+                    "call_1",
+                    prompt_tokens=[1, 2, 3, 4],
+                    completion_tokens=[5],
+                ),
+                "",
+            ),
+            (
+                "application/json",
+                self.chat_json(
+                    "call_0",
+                    "call_1",
+                    prompt_tokens=[1, 2, 3, 4, 5, 6],
+                    completion_tokens=[7],
+                ),
+                "",
+            ),
+        ]
+        first = self.post(proxy)
+        second = self.post(proxy)
+        third = self.post(proxy)
+
+        first_ids = [
+            block["id"]
+            for block in anthropic_response(first, "text/event-stream")["content"]
+            if block["type"] == "tool_use"
+        ]
+        second_ids = [
+            block["id"]
+            for block in anthropic_response(second, "text/event-stream")["content"]
+            if block["type"] == "tool_use"
+        ]
+        third_ids = [
+            block["id"]
+            for block in json.loads(third)["content"]
+            if block["type"] == "tool_use"
+        ]
+
+        self.assertEqual(first_ids, ["call_0"])
+        self.assertEqual(second_ids[2], "call_1")
+        repaired = [second_ids[0], second_ids[1], third_ids[0], third_ids[1]]
+        for delivered in repaired:
+            self.assertRegex(delivered, r"^toolu_roller_[0-9a-f]{32}$")
+        self.assertEqual(len(set(repaired)), 4)
+
+        self.assertEqual(
+            read_jsonl(self.root / TOOL_ID_MAPPINGS_NAME),
+            [
+                {"native_id": "call_0", "delivered_id": second_ids[0]},
+                {"native_id": "call_0", "delivered_id": second_ids[1]},
+                {"native_id": "call_0", "delivered_id": third_ids[0]},
+                {"native_id": "call_1", "delivered_id": third_ids[1]},
+            ],
+        )
+        # Captured responses keep the repaired IDs delivered to Claude Code.
+        responses_dir = self.root / "capture" / "attempt-0001" / "responses"
+        self.assertEqual((responses_dir / "call-00000001.body").read_bytes(), first)
+        self.assertEqual((responses_dir / "call-00000002.body").read_bytes(), second)
+        self.assertEqual((responses_dir / "call-00000003.body").read_bytes(), third)
+        # Token-ID logging still captures the raw upstream token streams.
+        token_rows = read_jsonl(self.root / TOKEN_IDS_FILE)
+        self.assertEqual(
+            [row["completion_token_ids"] for row in token_rows], [[3], [5], [7]]
+        )
+        self.assertTrue(
+            all(
+                headers["accept-encoding"] == "identity"
+                for headers in self.request_headers
+            )
+        )
+
+    def test_bridged_without_unique_tool_ids_leaves_ids_untouched(self) -> None:
+        proxy = self.start(chat_completions=True)
+        self.responses = [
+            (
+                "text/event-stream",
+                self.chat_stream("call_0", prompt_tokens=[1], completion_tokens=[2]),
+                "",
+            ),
+            (
+                "application/json",
+                self.chat_json("call_0", prompt_tokens=[1, 2], completion_tokens=[3]),
+                "",
+            ),
+        ]
+        first = self.post(proxy)
+        second = self.post(proxy)
+
+        self.assertEqual(
+            anthropic_response(first, "text/event-stream")["content"][0]["id"],
+            "call_0",
+        )
+        self.assertEqual(json.loads(second)["content"][0]["id"], "call_0")
+        self.assertFalse((self.root / TOOL_ID_MAPPINGS_NAME).exists())
+
+    def test_bridged_error_response_does_not_record_tool_id_mappings(self) -> None:
+        proxy = self.start(unique_tool_ids=True, chat_completions=True)
+        self.responses = [
+            (400, "application/json", b'{"error":{"message":"bad request"}}', "")
+        ]
+        status, payload = self.post_status(proxy)
+        self.assertEqual(status, 400)
+        self.assertEqual(
+            json.loads(payload),
+            {
+                "type": "error",
+                "error": {"type": "invalid_request_error", "message": "bad request"},
+            },
+        )
+        self.assertFalse((self.root / TOOL_ID_MAPPINGS_NAME).exists())
 
 
 if __name__ == "__main__":

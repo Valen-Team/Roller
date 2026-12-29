@@ -255,6 +255,9 @@ roller export runs/wildclawbench-codex-glm --format hf --output dataset \
   --preserve-task-keys --redact-rules redact.json
 ```
 
+Keep `tasks.jsonl` with the run. The [benchmark report](/roller/benches/bench-format/#aggregation)
+uses it to count attempts that failed before grading in the right category.
+
 The export contains a table row and a browsable session for each available
 trajectory. Successful runs also have chat-format fields when conversion is
 available; failed runs can have partial sessions. The raw run stays unchanged.

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
+from itertools import product
 from pathlib import Path
 from unittest import mock
 
@@ -352,11 +354,47 @@ class OpenClawHelpersTests(unittest.TestCase):
                 with self.subTest(version=version, level=level):
                     validate_openclaw_thinking(version, level)
 
-    def test_embedded_legacy_response_extractor_is_valid_python(self) -> None:
-        script = OpenClawHarness._LEGACY_LAST_ASSISTANT_SCRIPT.replace(
-            "__ROLLER_SESSION_FILE__", repr("roller.jsonl")
-        )
-        compile(script, "<response-extractor>", "exec")
+    def test_legacy_response_preserves_unicode_line_separators(self) -> None:
+        class Runtime(FakeDockerRuntime):
+            def run(self, args, timeout=None):
+                if "ROLLER_SDK_LAST_ASSISTANT" in args[-1]:
+                    return subprocess.CompletedProcess(args, 1, "", "SDK unavailable")
+                if "ROLLER_LEGACY_LAST_ASSISTANT" not in args[-1]:
+                    return super().run(args, timeout)
+                # Keep both session roots inside the temporary directory.
+                script = args[-1].replace("/root/.openclaw", ".openclaw")
+                return subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=temporary,
+                    env={"OPENCLAW_STATE_DIR": temporary, "PYTHONUTF8": "1"},
+                    capture_output=True,
+                    encoding="utf-8",
+                    timeout=10,
+                )
+
+        def reply(text: str) -> str:
+            return json.dumps(
+                {"message": {"role": "assistant", "content": text}}, ensure_ascii=False
+            )
+
+        harness = OpenClawHarness(OpenClawConfig(), 0, runtime=Runtime())
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "agents/main/sessions/roller.jsonl"
+            path.parent.mkdir(parents=True)
+            prompt = '{"message":{"role":"user","content":"hi"}}'
+            for sep, eol, history in product(
+                ("\u0085", "\u2028", "\u2029"),
+                ("\n", "\r\n", "\r"),
+                ([], [reply("old")], [reply("old"), "invalid"]),
+            ):
+                with self.subTest(sep=sep, eol=eol, history=history):
+                    text = f"new{sep}reply"
+                    rows = [*history, prompt, reply(text)]
+                    path.write_bytes(eol.join(rows).encode("utf-8"))
+                    self.assertEqual(
+                        harness._latest_assistant_content("box"),
+                        (text, 2 if history else 1),
+                    )
 
     def test_defaults_to_stable_official_openclaw_image(self) -> None:
         self.assertEqual(OpenClawConfig().docker_image, DEFAULT_OPENCLAW_IMAGE)

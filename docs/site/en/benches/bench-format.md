@@ -171,6 +171,11 @@ The full-sample mean includes the effect of grading failures; the scored-only
 mean excludes those samples. Reporting both helps identify whether grader
 failures contributed to a low score.
 
+For samples that failed before grading, the report looks up the grader and
+category in the run's `tasks.jsonl` or the original `--tasks` file. If a JSONL
+string contains U+0085, U+2028 or U+2029, rerun the report with the Git version
+after 0.8.1 to include those failures in the overall and category averages.
+
 Markdown and CSV are available on Roller's `main` branch. Until a release includes
 them, follow the [source installation instructions](../start/getting-started.md#install-roller)
 to install the current `main`, then export the report:

@@ -222,6 +222,9 @@ roller export runs/wildclawbench-codex-glm --format hf --output dataset \
   --preserve-task-keys --redact-rules redact.json
 ```
 
+请保留运行目录里的 `tasks.jsonl`。[评测报告](/roller/benches/bench-format/#aggregation)
+会根据这份快照，把评分前就失败的样本计入对应类别的均分。
+
 每条可用轨迹都有表格记录和可浏览会话。成功且能够转换的样本还包含聊天格式字段；
 失败样本可能只有部分会话。原始 run 保持不变。
 

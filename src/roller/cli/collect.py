@@ -59,15 +59,36 @@ from roller.version import __version__
 logger = logging.getLogger(__name__)
 
 
-def _jsonl_equivalent(left: bytes, right: bytes) -> bool:
-    """Compare JSONL snapshots by value, ignoring object key order."""
+def _jsonl_equivalent(
+    left: bytes, right: bytes, *, skillsbench_tasks: Sequence[Any] = ()
+) -> bool:
+    """Match generated tasks to a saved benchmark run, ignoring object key order."""
 
     try:
-        return [json.loads(line) for line in left.splitlines()] == [
-            json.loads(line) for line in right.splitlines()
-        ]
+        recorded = [json.loads(line) for line in left.splitlines()]
+        current = [json.loads(line) for line in right.splitlines()]
     except (json.JSONDecodeError, UnicodeDecodeError):
         return False
+    if recorded == current:
+        return True
+    if not skillsbench_tasks:
+        return False
+
+    # Keep the same grading rules across a run. Only accept an exact match
+    # with the previous built-in grader, never execute code from the snapshot.
+    from roller.benches.skillsbench import use_legacy_verifier
+
+    for row in current:
+        use_legacy_verifier(row)
+    if recorded != current:
+        return False
+    for task in skillsbench_tasks:
+        use_legacy_verifier(task.raw)
+    logger.warning(
+        "Resuming with the original SkillsBench grader. Use a new run "
+        "to reject non-finite rewards."
+    )
+    return True
 
 
 def _run_name(harness: str, value: str | None) -> str:
@@ -318,7 +339,9 @@ def _collect(args: argparse.Namespace) -> int:
         if tasks_snapshot.is_file():
             recorded_manifest = tasks_snapshot.read_bytes()
             if recorded_manifest != resolution.bench_manifest and not _jsonl_equivalent(
-                recorded_manifest, resolution.bench_manifest
+                recorded_manifest,
+                resolution.bench_manifest,
+                skillsbench_tasks=tasks if args.bench == "skillsbench" else (),
             ):
                 raise TaskFormatError(
                     "benchmark selection differs from the existing run's tasks.jsonl; "

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import shlex
@@ -49,6 +50,72 @@ from roller.usage import ZERO_USAGE, extract_codex_usage
 from roller.wire_trace import WireTraceProxy
 
 logger = logging.getLogger(__name__)
+
+
+def _is_non_root_source(source: object) -> bool:
+    if isinstance(source, dict):
+        return any(key.lower() in {"subagent", "internal"} for key in source)
+    if not isinstance(source, str):
+        return False
+    name = source.lower()
+    return name.startswith("subagent_") or name in {
+        "subagent",
+        "internal",
+        "guardian_review",
+        "memory_consolidation",
+    }
+
+
+def _root_session_meta(path: Path) -> dict | None:
+    # Decode each line independently so a partial write cannot hide earlier metadata.
+    with path.open("rb") as stream:
+        for line in stream:
+            try:
+                record = json.loads(line.decode("utf-8-sig"))
+            except (TypeError, ValueError, RecursionError):
+                # ValueError covers both UnicodeDecodeError and JSONDecodeError.
+                continue
+            if not isinstance(record, dict) or record.get("type") != "session_meta":
+                continue
+            meta = record.get("payload")
+            if not isinstance(meta, dict):
+                continue
+            if (
+                meta.get("parent_thread_id")
+                or _is_non_root_source(meta.get("thread_source"))
+                or _is_non_root_source(meta.get("source"))
+            ):
+                return None
+            return meta
+    return None
+
+
+# The workspace need not have Roller installed. Send the same reader used after copy.
+_FIND_ROOT_ROLLOUT = f"""
+from __future__ import annotations
+import json
+import stat
+import sys
+from pathlib import Path
+
+{inspect.getsource(_is_non_root_source)}
+{inspect.getsource(_root_session_meta)}
+
+latest = ""
+mtime = None
+for path in Path(sys.argv[1]).rglob("*.jsonl"):
+    try:
+        info = path.stat()
+        if not stat.S_ISREG(info.st_mode):
+            continue
+        if mtime is not None and info.st_mtime_ns <= mtime:
+            continue
+        if _root_session_meta(path) is not None:
+            latest, mtime = path, info.st_mtime_ns
+    except OSError:
+        continue
+print(latest)
+"""
 
 
 class CodexHarness(ContainerCommands, InteractiveHarness):
@@ -409,15 +476,12 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
         rollout_dir.mkdir(parents=True, exist_ok=True)
         destination = rollout_dir / f"trace.attempt-{attempt}.jsonl"
         destination.unlink(missing_ok=True)
-        finder = (
-            "from pathlib import Path; "
-            f"p=Path({CODEX_HOME_CONTAINER_PATH!r})/'sessions'; "
-            "rows=[x for x in p.rglob('*.jsonl') if x.is_file()]; "
-            "import json; "
-            "rows=[x for x in rows if not json.loads(x.open().readline()).get('payload',{}).get('parent_thread_id')]; "
-            "print(max(rows,key=lambda x:x.stat().st_mtime_ns) if rows else '')"
-        )
-        argv = ["python3", "-c", finder]
+        argv = [
+            "python3",
+            "-c",
+            _FIND_ROOT_ROLLOUT,
+            f"{CODEX_HOME_CONTAINER_PATH}/sessions",
+        ]
         found = (
             backend.run(argv, env={}, timeout=30)
             if backend is not None
@@ -431,27 +495,15 @@ class CodexHarness(ContainerCommands, InteractiveHarness):
             if backend is not None
             else self.runtime.copy_out(container, source, destination)
         )
-        if (
-            copied.returncode != 0
-            or not destination.is_file()
-            or destination.stat().st_size == 0
-        ):
+        if copied.returncode != 0 or not destination.is_file():
+            return None
+        meta = _root_session_meta(destination)
+        if meta is None:
             return None
         trace_path = rollout_dir / "trace.jsonl"
         shutil.copyfile(destination, trace_path)
-        if self.config.capture_calls:
-            from roller.capture import read_jsonl
-
-            meta = next(
-                (
-                    r.get("payload", {})
-                    for r in read_jsonl(trace_path)
-                    if r.get("type") == "session_meta"
-                ),
-                {},
-            )
-            if isinstance(meta.get("id"), str) and not meta.get("parent_thread_id"):
-                self._root_thread_id = meta["id"]
+        if self.config.capture_calls and isinstance(meta.get("id"), str):
+            self._root_thread_id = meta["id"]
         return trace_path
 
     def run(self, request: RunRequest, output_dir: Path, attempt: int) -> HarnessResult:

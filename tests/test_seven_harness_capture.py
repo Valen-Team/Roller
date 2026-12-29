@@ -71,6 +71,27 @@ class SevenHarnessCaptureTests(unittest.TestCase):
                 "text/event-stream",
             )
 
+    def test_responses_sse_preserves_unicode_line_separators(self):
+        text = "a\u0085b\u2028c\u2029d"
+        content = [{"type": "output_text", "text": text}]
+        response = {
+            "object": "response",
+            "status": "completed",
+            "output": [{"type": "message", "content": content}],
+        }
+        events = [
+            {"type": "response.output_text.delta", "delta": text},
+            {"type": "response.completed", "response": response},
+        ]
+        for newline in ("\n", "\r\n", "\r"):
+            with self.subTest(newline=newline):
+                data = "".join(
+                    f"data: {json.dumps(event, ensure_ascii=False)}{newline}{newline}"
+                    for event in events
+                ).encode()
+                output = decode_response("openai-responses", data, "text/event-stream")
+                self.assertEqual(output, response)
+
     def test_native_header_is_forwarded_and_protocol_follows_actual_endpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
