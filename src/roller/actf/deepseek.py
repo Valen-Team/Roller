@@ -201,9 +201,7 @@ def deepseek_events_to_actf(
                             "role": "toolResult",
                             "toolCallId": call_id,
                             "toolName": calls[call_id],
-                            "content": _tool_result_content(
-                                message["content"], images
-                            ),
+                            "content": _tool_result_content(message["content"], images),
                             "isError": message.get("isError", False),
                         },
                     }

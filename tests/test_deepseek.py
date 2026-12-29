@@ -840,7 +840,9 @@ class DeepSeekHarnessTests(unittest.TestCase):
                                 "role": "tool",
                                 "toolCallId": "call_1",
                                 "isError": False,
-                                "content": [{"type": "text", "text": "/roller/workspace"}],
+                                "content": [
+                                    {"type": "text", "text": "/roller/workspace"}
+                                ],
                             }
                         },
                     }
