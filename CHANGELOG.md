@@ -6,6 +6,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 ### Fixed
 
+- The DeepSeek Harness now uses the official Messages endpoint by default, records tool results and enforces step limits with the pinned SDK. The `sdk` profile starts with the workspace path in its prompt.
 - Codex skips subagent and internal session files even when they omit the parent thread ID. An empty or truncated sibling file no longer prevents Roller from finding the main session.
 - New SkillsBench runs treat non-finite verifier rewards as grading failures. To apply the fix to an older experiment, start a new run and regenerate any exported task list.
 - With `--claude-chat-completions`, `--claude-unique-tool-ids` now repairs repeated tool IDs in both streamed and non-streamed replies. Captured calls use the same IDs that Claude Code receives.
