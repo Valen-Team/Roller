@@ -25,7 +25,51 @@ from roller.harnesses.deepseek import (
     DeepSeekConfig,
     DeepSeekHarness,
 )
+from roller.messages_bridge import Stream
 from roller.models import RunRequest, Task
+
+
+def send_messages(handler, body, delta, finish="stop"):
+    """Serve the SSE protocol used by the pinned deepseek-official provider."""
+    stream = Stream(body)
+    events = stream.feed(
+        {
+            "id": "msg_local",
+            "model": body["model"],
+            "choices": [{"delta": delta, "finish_reason": finish}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 10},
+        }
+    )
+    events.extend(stream.finish())
+    data = "".join(
+        f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events
+    ).encode()
+    handler.send_response(200)
+    handler.send_header("Content-Type", "text/event-stream")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+def bash_call(call_id, command):
+    return {
+        "tool_calls": [
+            {
+                "index": 0,
+                "id": call_id,
+                "type": "function",
+                "function": {
+                    "name": "bash",
+                    "arguments": json.dumps(
+                        {
+                            "description": "Execute test command",
+                            "command": command,
+                        }
+                    ),
+                },
+            }
+        ]
+    }
 
 
 @unittest.skipUnless(
@@ -45,10 +89,12 @@ class DeepSeekDockerTests(unittest.TestCase):
                 requests.append(body)
                 messages = body["messages"]
                 prompt = next(
-                    m["content"]
+                    block["text"]
                     for m in reversed(messages)
                     if m["role"] == "user"
-                    and not m["content"].startswith("Current runtime context.")
+                    for block in m["content"]
+                    if block["type"] == "text"
+                    and not block["text"].startswith("Current runtime context.")
                 )
                 prompt = prompt.split("\n\nCurrent runtime context.", 1)[0]
                 delta = {"role": "assistant"}
@@ -67,7 +113,7 @@ class DeepSeekDockerTests(unittest.TestCase):
                             "content": f"{verb} {spec['token']} to {spec['output']}/pair.txt and reply DONE.",
                         }
                     delta["content"] = json.dumps(decision)
-                elif messages[-1]["role"] == "tool":
+                elif any(b["type"] == "tool_result" for b in messages[-1]["content"]):
                     delta["content"] = "DONE"
                 else:
                     match = re.fullmatch(
@@ -82,50 +128,9 @@ class DeepSeekDockerTests(unittest.TestCase):
                         if verb == "Write"
                         else "cat " + shlex.quote(path)
                     )
-                    delta["tool_calls"] = [
-                        {
-                            "index": 0,
-                            "id": f"pair-call-{len(requests)}",
-                            "type": "function",
-                            "function": {
-                                "name": "bash",
-                                "arguments": json.dumps(
-                                    {
-                                        "description": "Run the local test command",
-                                        "command": command,
-                                    }
-                                ),
-                            },
-                        }
-                    ]
+                    delta = bash_call(f"pair-call-{len(requests)}", command)
                     finish = "tool_calls"
-                chunk = {
-                    "id": f"local-{len(requests)}",
-                    "object": "chat.completion.chunk",
-                    "created": 1,
-                    "model": "roller-test",
-                }
-                chunks = [
-                    {
-                        **chunk,
-                        "choices": [
-                            {"index": 0, "delta": delta, "finish_reason": None}
-                        ],
-                    },
-                    {
-                        **chunk,
-                        "choices": [{"index": 0, "delta": {}, "finish_reason": finish}],
-                    },
-                ]
-                data = (
-                    "".join("data: " + json.dumps(c) + "\n\n" for c in chunks)
-                    + "data: [DONE]\n\n"
-                ).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
+                send_messages(self, body, delta, finish)
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -254,67 +259,20 @@ class DeepSeekDockerTests(unittest.TestCase):
                 pass
 
             def do_POST(self):
-                requests.append(
-                    json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                )
-                delta = {
-                    "role": "assistant",
-                    "content": "" if mode == "empty" else "partial",
-                }
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                requests.append(body)
                 if mode == "steps":
-                    delta = {
-                        "role": "assistant",
-                        "tool_calls": [
-                            {
-                                "index": 0,
-                                "id": "limit-call",
-                                "type": "function",
-                                "function": {
-                                    "name": "bash",
-                                    "arguments": json.dumps(
-                                        {
-                                            "description": "Write test artifact",
-                                            "command": "printf TOOL_RAN > outputs/partial.txt",
-                                        }
-                                    ),
-                                },
-                            }
-                        ],
-                    }
-                reason = (
-                    "tool_calls"
-                    if mode == "steps"
-                    else "length"
-                    if mode == "length"
-                    else "stop"
-                )
-                chunk = {
-                    "id": "local",
-                    "object": "chat.completion.chunk",
-                    "created": 1,
-                    "model": "roller-test",
-                }
-                chunks = [
-                    {
-                        **chunk,
-                        "choices": [
-                            {"index": 0, "delta": delta, "finish_reason": None}
-                        ],
-                    },
-                    {
-                        **chunk,
-                        "choices": [{"index": 0, "delta": {}, "finish_reason": reason}],
-                    },
-                ]
-                data = (
-                    "".join("data: " + json.dumps(c) + "\n\n" for c in chunks)
-                    + "data: [DONE]\n\n"
-                ).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
+                    delta = bash_call(
+                        "limit-call", "printf TOOL_RAN > outputs/partial.txt"
+                    )
+                    send_messages(self, body, delta, "tool_calls")
+                else:
+                    send_messages(
+                        self,
+                        body,
+                        {"content": "" if mode == "empty" else "partial"},
+                        "length" if mode == "length" else "stop",
+                    )
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -417,129 +375,28 @@ class DeepSeekDockerTests(unittest.TestCase):
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 requests.append(body)
-                message = {
-                    "role": "assistant",
-                    "content": "DONE",
-                    "reasoning_content": "The requested work is complete.",
-                }
                 if len(requests) == 1:
-                    message.update(
-                        content=None,
-                        tool_calls=[
-                            {
-                                "id": "call-local-1",
-                                "type": "function",
-                                "function": {
-                                    "name": "bash",
-                                    "arguments": json.dumps(
-                                        {
-                                            "description": "Execute test command",
-                                            "command": (
-                                                "export ROLLER_PERSIST=KEPT; "
-                                                if profile == "sdk-minimal"
-                                                else "printf KEPT > scratch/persist.txt; "
-                                            )
-                                            + "python3 -c "
-                                            + shlex.quote(script),
-                                        }
-                                    ),
-                                },
-                            }
-                        ],
+                    setup = (
+                        "export ROLLER_PERSIST=KEPT; "
+                        if profile == "sdk-minimal"
+                        else "printf KEPT > scratch/persist.txt; "
+                    )
+                    delta = bash_call(
+                        "call-local-1", setup + "python3 -c " + shlex.quote(script)
                     )
                 elif len(requests) == 3:
-                    message.update(
-                        content=None,
-                        tool_calls=[
-                            {
-                                "id": "call-local-2",
-                                "type": "function",
-                                "function": {
-                                    "name": "bash",
-                                    "arguments": json.dumps(
-                                        {
-                                            "description": "Execute test command",
-                                            "command": (
-                                                "printf '%s' \"$ROLLER_PERSIST\" > outputs/persistent.txt"
-                                                if profile == "sdk-minimal"
-                                                else "cat scratch/persist.txt > outputs/persistent.txt"
-                                            ),
-                                        }
-                                    ),
-                                },
-                            }
-                        ],
+                    delta = bash_call(
+                        "call-local-2",
+                        "printf '%s' \"$ROLLER_PERSIST\" > outputs/persistent.txt"
+                        if profile == "sdk-minimal"
+                        else "cat scratch/persist.txt > outputs/persistent.txt",
                     )
-                payload = {
-                    "id": f"chatcmpl-{len(requests)}",
-                    "object": "chat.completion.chunk",
-                    "created": 1,
-                    "model": "roller-test",
-                }
-                chunks = []
-                delta = {
-                    "role": "assistant",
-                    "reasoning_content": message["reasoning_content"],
-                }
-                chunks.append(
-                    {
-                        **payload,
-                        "choices": [
-                            {"index": 0, "delta": delta, "finish_reason": None}
-                        ],
-                    }
-                )
-                if message.get("tool_calls"):
-                    delta = {
-                        "tool_calls": [
-                            {"index": i, **call}
-                            for i, call in enumerate(message["tool_calls"])
-                        ]
-                    }
                 else:
-                    delta = {"content": message["content"]}
-                chunks.append(
-                    {
-                        **payload,
-                        "choices": [
-                            {"index": 0, "delta": delta, "finish_reason": None}
-                        ],
-                    }
+                    delta = {"content": "DONE"}
+                delta["reasoning_content"] = "The requested work is complete."
+                send_messages(
+                    self, body, delta, "tool_calls" if "tool_calls" in delta else "stop"
                 )
-                chunks.append(
-                    {
-                        **payload,
-                        "choices": [
-                            {
-                                "index": 0,
-                                "delta": {},
-                                "finish_reason": "tool_calls"
-                                if message.get("tool_calls")
-                                else "stop",
-                            }
-                        ],
-                    }
-                )
-                chunks.append(
-                    {
-                        **payload,
-                        "choices": [],
-                        "usage": {
-                            "prompt_tokens": 100,
-                            "completion_tokens": 10,
-                            "total_tokens": 110,
-                        },
-                    }
-                )
-                data = (
-                    "".join("data: " + json.dumps(c) + "\n\n" for c in chunks)
-                    + "data: [DONE]\n\n"
-                ).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -627,7 +484,7 @@ class DeepSeekDockerTests(unittest.TestCase):
                 info = json.loads(infos[0].read_text())
                 self.assertEqual(code, 0, info)
                 if profile == "sdk":
-                    names = {tool["function"]["name"] for tool in requests[0]["tools"]}
+                    names = {tool["name"] for tool in requests[0]["tools"]}
                     self.assertTrue(
                         {"bash", "read", "write", "edit", "glob", "grep"} <= names,
                         names,
@@ -731,7 +588,8 @@ class DeepSeekDockerTests(unittest.TestCase):
             self.assertGreaterEqual(len(requests), 3)
             self.assertTrue(
                 any(
-                    m.get("role") == "assistant" and m.get("content") == "DONE"
+                    m["role"] == "assistant"
+                    and any(block.get("text") == "DONE" for block in m["content"])
                     for m in requests[2]["messages"]
                 )
             )

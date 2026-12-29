@@ -29,7 +29,7 @@ RUNNER_PATH = Path(__file__).resolve().parents[1] / "assets" / "deepseek" / "run
 STATE = "/roller/deepseek-state"
 RUNNER = "/roller/deepseek_runner.py"
 PLUGIN = "/roller/deepseek_journal.mjs"
-DEEPSEEK_TOOLS = ("bash",)
+DEEPSEEK_TOOLS = ("bash", "read_image", "working_directory")
 DEEPSEEK_PERMISSION_MODES = ("read-only", "workspace-write", "danger-full-access")
 
 
@@ -116,6 +116,7 @@ class DeepSeekSession(BridgeSession):
     runner_source = RUNNER_PATH
     raw_trace_schema = "roller.deepseek-events/v1"
     api_key_name = "DEEPSEEK_API_KEY"
+    messages_api = True
     default_api_base = "https://api.deepseek.com/anthropic"
     assets = (
         ("journal.mjs", PLUGIN, "journal plugin copy"),
@@ -302,7 +303,8 @@ def run_settings(
         "context_length": args.deepseek_context_length,
         "output_tokens": args.deepseek_output_tokens,
         "tools": config.tools,
-        "api_mode": "chat_completions",
+        "api_mode": "anthropic_messages",
+        **({"chat_completions": True} if config.token_ids else {}),
         "wire_trace": args.wire_trace,
         "keep_thinking": args.keep_thinking,
         "pass_env_names": list(config.pass_env),

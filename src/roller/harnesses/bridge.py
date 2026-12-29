@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
+from roller import messages_bridge
 from roller.blobs import BLOBS_DIR
 from roller.capture_runtime import CaptureRuntime
 from roller.docker_runtime import (
@@ -152,6 +153,7 @@ class BridgeSession(InteractiveSession):
     runner_source: ClassVar[Path]
     raw_trace_schema: ClassVar[str]
     python: ClassVar[str] = "python3"
+    messages_api: ClassVar[bool] = False
     api_key_name: ClassVar[str] = "OPENAI_API_KEY"
     default_api_base: ClassVar[str] = "https://api.openai.com/v1"
     version_check: ClassVar[str] = "version check"
@@ -386,6 +388,8 @@ class BridgeSession(InteractiveSession):
                     "api_base": api_base,
                     "calls": self.capture is not None,
                     "token_ids": self.harness.config.token_ids,
+                    "messages_bridge": self.messages_api
+                    and self.harness.config.token_ids,
                 },
             )
             self.upload(
@@ -441,6 +445,9 @@ class BridgeSession(InteractiveSession):
                 # captured Calls can be matched.
                 capture_run_header="x-roller-native-run-id"
                 if self.capture and not self.agent_in_container
+                else None,
+                chat_bridge=messages_bridge
+                if self.messages_api and config.token_ids
                 else None,
                 token_ids_path=token_ids_path if config.token_ids else None,
             )

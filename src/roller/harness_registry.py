@@ -155,7 +155,7 @@ HARNESSES = {
         title="DeepSeek",
         base_url_env="DEEPSEEK_BASE_URL",
         api_key_env="DEEPSEEK_API_KEY",
-        api_protocol="openai-completions",
+        api_protocol="anthropic-messages",
     ),
     "pi": HarnessCapabilities(
         "Pi Agent",

@@ -6,7 +6,7 @@ export const name = 'roller-request-journal';
 // its journal, which records one linear conversation, and the shipped agent
 // preset cannot be patched, so the tools are withheld from the model instead.
 const DELEGATION_TOOLS = new Set(['subagent', 'subagent_fork', 'list_agents', 'interrupt_agent',
-  'send_message', 'workflow', 'ralph']);
+  'send_message', 'wait_agent', 'workflow', 'ralph']);
 export const inject = ['subprocess'];
 export function apply(ctx) {
   const original = globalThis.fetch;

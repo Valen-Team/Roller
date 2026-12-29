@@ -555,7 +555,7 @@ class BenchRunConfigTests(unittest.TestCase):
             "claude-code": "anthropic-messages",
             "hermes": "openai-completions",
             "opencode": "openai-completions",
-            "deepseek": "openai-completions",
+            "deepseek": "anthropic-messages",
             "pi": "openai-completions",
         }
         with tempfile.TemporaryDirectory() as temporary:

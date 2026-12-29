@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from roller import responses_bridge
+from roller import messages_bridge, responses_bridge
 from roller.capture import CallRecorder
 from roller.storage import atomic_write_json
 from roller.token_ids import TOKEN_IDS_FILE
@@ -18,7 +18,7 @@ def main(directory: Path) -> None:
     settings = json.loads((directory / "config.json").read_text(encoding="utf-8"))
     recorder = CallRecorder(directory / "capture") if settings["calls"] else None
     codex = settings.get("codex")
-    codex_options = (
+    proxy_options = (
         {
             "responses_tools_path": directory / "tools_capture.jsonl",
             "encrypted_content_retries": codex["encrypted_content_retries"],
@@ -29,6 +29,8 @@ def main(directory: Path) -> None:
         if codex is not None
         else {}
     )
+    if settings.get("messages_bridge"):
+        proxy_options["chat_bridge"] = messages_bridge
     identity = "thread-id" if codex is not None else "x-roller-native-session-id"
     proxy = WireTraceProxy(
         settings["api_base"],
@@ -39,7 +41,7 @@ def main(directory: Path) -> None:
         token_ids_path=directory / TOKEN_IDS_FILE
         if settings.get("token_ids")
         else None,
-        **codex_options,
+        **proxy_options,
     )
     proxy.start()
     try:

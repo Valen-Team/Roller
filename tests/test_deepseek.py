@@ -169,7 +169,52 @@ class DeepSeekProfileTests(unittest.TestCase):
         session.version = "0.2.2rc2"
         return session
 
-    def test_default_lock_settings_and_environment_are_unchanged(self):
+    def test_resume_recognizes_old_messages_metadata_but_rejects_new_endpoint(self):
+        self.assertNotIn("{{cwd}}", RUNNER_PATH.read_text(encoding="utf-8"))
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, {"DEEPSEEK_API_KEY": "placeholder"}, clear=True),
+            patch("roller.cli.collect._docker_preflight", return_value="sha256:test"),
+            patch("roller.cli.collect.Collector") as collector,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            collector.return_value.collect.return_value = []
+            root = Path(tmp)
+            tasks = root / "tasks.json"
+            tasks.write_text(
+                json.dumps([{"harness": "deepseek", "model": "model", "prompt": "OK"}])
+            )
+            command = [
+                "collect",
+                "--tasks",
+                str(tasks),
+                "--output",
+                tmp,
+                "--run-name",
+                "old",
+            ]
+            self.assertEqual(_collect(_build_parser().parse_args(command)), 0)
+            path = root / "old/lock.json"
+            lock = json.loads(path.read_text())
+            settings = lock["execution"]["deepseek"]
+            self.assertEqual(settings["api_base"], "https://api.deepseek.com/anthropic")
+            settings.update(
+                api_base="https://api.deepseek.com",
+                api_mode="chat_completions",
+                tools=["bash"],
+            )
+            path.write_text(json.dumps(lock))
+            self.assertEqual(
+                _collect(_build_parser().parse_args(command + ["--resume"])), 0
+            )
+            with self.assertRaisesRegex(FileExistsError, "api_base"):
+                _collect(
+                    _build_parser().parse_args(
+                        command + ["--resume", "--api-base", "https://other.example/v1"]
+                    )
+                )
+
+    def test_messages_lock_settings_and_environment(self):
         self.assertEqual(
             locked_configuration(),
             {
@@ -183,8 +228,8 @@ class DeepSeekProfileTests(unittest.TestCase):
                 "deepseek_version": "0.2.2rc2",
                 "context_length": 128000,
                 "output_tokens": 8192,
-                "tools": ["bash"],
-                "api_mode": "chat_completions",
+                "tools": ["bash", "read_image", "working_directory"],
+                "api_mode": "anthropic_messages",
                 "wire_trace": "actf",
                 "keep_thinking": True,
                 "pass_env_names": [
@@ -207,7 +252,7 @@ class DeepSeekProfileTests(unittest.TestCase):
                 "max_steps": 12,
                 "context_length": 128000,
                 "output_tokens": 8192,
-                "tools": ["bash"],
+                "tools": ["bash", "read_image", "working_directory"],
             },
         )
         self.assertEqual(
@@ -316,6 +361,7 @@ class DeepSeekProfileTests(unittest.TestCase):
             "list_agents",
             "interrupt_agent",
             "send_message",
+            "wait_agent",
             "workflow",
             "ralph",
         ):
@@ -380,6 +426,70 @@ def image_events(count=1, sent=None):
 
 
 class DeepSeekTraceTests(unittest.TestCase):
+    def test_anthropic_messages_and_flat_tool_result_convert_to_actf(self):
+        events = sample_events()
+        for row in (events[0], events[5]):
+            row["body"] = {
+                "system": [{"type": "text", "text": "Actual DeepSeek system prompt"}],
+                "tools": [
+                    {
+                        "name": "bash",
+                        "description": "Run shell",
+                        "input_schema": TOOL["function"]["parameters"],
+                    }
+                ],
+                "messages": [],
+            }
+        events[0]["body"]["system"] = "Actual DeepSeek system prompt"
+        result = events[4]["payload"]["event"]["data"]
+        result["message"] = {
+            "role": "tool",
+            "toolCallId": "call-1",
+            "isError": False,
+            "content": [{"type": "text", "text": "TOKEN"}],
+        }
+        self.assertEqual(
+            deepseek_events_to_actf(events), deepseek_events_to_actf(sample_events())
+        )
+
+    def test_messages_images_belong_to_the_matching_tool_only(self):
+        events = image_events(sent=[])
+        result = events[4]["payload"]["event"]["data"]
+        block = result["message"]["content"][0]
+        result["message"] = {
+            "role": "tool",
+            "toolCallId": "call-1",
+            "content": block["content"],
+        }
+        source = {"type": "base64", "media_type": "image/png", "data": "AQ=="}
+        image = {"type": "image", "source": source}
+        tool = {"type": "tool_result", "tool_use_id": "call-1", "content": [image]}
+        messages = events[5]["body"]["messages"]
+        messages.extend(
+            [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image_url", "image_url": {"url": IMAGE_URLS[0]}},
+                        deepcopy(image),
+                    ],
+                },
+                {"role": "user", "content": [tool]},
+            ]
+        )
+        actf = deepseek_events_to_actf(events)
+        self.assertEqual(
+            actf_to_sft(actf)["messages"][3]["content"][1]["image_url"]["url"],
+            IMAGE_URLS[1],
+        )
+        tool["tool_use_id"] = "another-call"
+        with self.assertRaisesRegex(ValueError, "inline data"):
+            deepseek_events_to_actf(events)
+        tool["tool_use_id"] = "call-1"
+        image["source"] = {"type": "file", "file_id": "remote"}
+        with self.assertRaisesRegex(ValueError, "inline data"):
+            deepseek_events_to_actf(events)
+
     def test_tool_result_images_survive_actf_and_sft_in_order(self):
         actf = deepseek_events_to_actf(image_events(2))
         blocks = actf["steps"][0]["observation"][0]["content"]
@@ -613,6 +723,32 @@ class DeepSeekHarnessTests(unittest.TestCase):
         self.assertIn("DeepSeek does not support files.attach_images", result.error)
         self.assertFalse(any(call[0] == "run" for call in runtime.calls))
 
+    def test_token_capture_bridges_messages_only_for_token_ids(self):
+        from roller import messages_bridge
+
+        for enabled in (False, True):
+            with (
+                self.subTest(enabled=enabled),
+                tempfile.TemporaryDirectory() as tmp,
+                patch.dict(os.environ, {"LOCAL_TEST_KEY": "placeholder"}),
+                patch("roller.harnesses.bridge.WireTraceProxy") as proxy,
+            ):
+                proxy.return_value.proxy_base_url = "http://localhost:1234/v1"
+                config = DeepSeekConfig(
+                    api_base="https://model.example/v1",
+                    api_key_env="LOCAL_TEST_KEY",
+                    capture_calls=True,
+                    token_ids=enabled,
+                )
+                harness = DeepSeekHarness(config, 0, FakeRuntime())
+                harness.run(
+                    RunRequest(0, Task("test", ("one",), 0), "model", 60), Path(tmp), 1
+                )
+                self.assertIs(
+                    proxy.call_args.kwargs["chat_bridge"],
+                    messages_bridge if enabled else None,
+                )
+
     def test_session_outputs_cleanup_and_redaction(self):
         runtime = FakeRuntime()
         harness = DeepSeekHarness(
@@ -748,141 +884,6 @@ class DeepSeekHarnessTests(unittest.TestCase):
             args = ["collect", "--tasks", str(tasks), "--dry-run"]
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(_collect(_build_parser().parse_args(args)), 0)
-
-    def test_anthropic_messages_and_flat_tool_result_convert_to_actf(self):
-        from roller.actf.deepseek import deepseek_events_to_actf
-        from roller.harnesses.deepseek import DeepSeekSession
-
-        self.assertEqual(
-            DeepSeekSession.default_api_base, "https://api.deepseek.com/anthropic"
-        )
-        self.assertNotIn("{{cwd}}", RUNNER_PATH.read_text(encoding="utf-8"))
-
-        events = [
-            {
-                "type": "request",
-                "turn": 1,
-                "body": {
-                    "model": "deepseek-flash",
-                    "system": "You are running a Roller task.",
-                    "tools": [
-                        {
-                            "name": "bash",
-                            "description": "Run bash",
-                            "input_schema": {
-                                "type": "object",
-                                "properties": {"command": {"type": "string"}},
-                            },
-                        }
-                    ],
-                    "messages": [
-                        {"role": "user", "content": [{"type": "text", "text": "pwd"}]}
-                    ],
-                },
-            },
-            {
-                "type": "notification",
-                "method": "session.event",
-                "payload": {
-                    "event": {
-                        "type": "turn/start",
-                        "time": 1000,
-                        "data": {"turn": 1},
-                    }
-                },
-            },
-            {
-                "type": "notification",
-                "method": "session.event",
-                "payload": {
-                    "event": {
-                        "type": "user/message",
-                        "time": 1001,
-                        "surfaceOp": "append",
-                        "data": {"content": [{"type": "text", "text": "pwd"}]},
-                    }
-                },
-            },
-            {
-                "type": "notification",
-                "method": "session.event",
-                "payload": {
-                    "event": {
-                        "type": "assistant/message",
-                        "time": 1002,
-                        "surfaceOp": "append",
-                        "data": {
-                            "message": {
-                                "role": "assistant",
-                                "content": [
-                                    {
-                                        "type": "tool-call",
-                                        "id": "call_1",
-                                        "name": "bash",
-                                        "arguments": '{"command": "pwd"}',
-                                    }
-                                ],
-                            }
-                        },
-                    }
-                },
-            },
-            {
-                "type": "notification",
-                "method": "session.event",
-                "payload": {
-                    "event": {
-                        "type": "tool/result",
-                        "time": 1003,
-                        "surfaceOp": "append",
-                        "data": {
-                            "message": {
-                                "role": "tool",
-                                "toolCallId": "call_1",
-                                "isError": False,
-                                "content": [
-                                    {"type": "text", "text": "/roller/workspace"}
-                                ],
-                            }
-                        },
-                    }
-                },
-            },
-            {
-                "type": "notification",
-                "method": "session.event",
-                "payload": {
-                    "event": {
-                        "type": "assistant/message",
-                        "time": 1004,
-                        "surfaceOp": "append",
-                        "data": {
-                            "message": {
-                                "role": "assistant",
-                                "content": [{"type": "text", "text": "Done."}],
-                            }
-                        },
-                    }
-                },
-            },
-            {
-                "type": "notification",
-                "method": "session.event",
-                "payload": {
-                    "event": {
-                        "type": "turn/end",
-                        "time": 1005,
-                        "data": {"turn": 1, "reason": {"kind": "completed"}},
-                    }
-                },
-            },
-        ]
-        actf = deepseek_events_to_actf(events)
-        self.assertEqual(len(actf.get("steps", [])), 2)
-        serialized = json.dumps(actf)
-        self.assertIn("You are running a Roller task.", serialized)
-        self.assertIn("bash", serialized)
-        self.assertIn("/roller/workspace", serialized)
 
 
 if __name__ == "__main__":
