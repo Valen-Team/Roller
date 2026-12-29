@@ -116,8 +116,11 @@ supply a complete models file instead, set `harness.extra.model_config` and set 
 `model.base_url`, `model.api_key_env` and `model.api_protocol` to `null` in that layer; the two
 forms cannot be combined.
 
-Codex uses `openai-responses`, Claude Code uses `anthropic-messages`, and Hermes, OpenCode,
-DeepSeek and Pi use `openai-completions`. Roller rejects a conflicting `api_protocol`.
+On the main branch after 0.8.1, Codex uses `openai-responses`, Claude Code and
+DeepSeek use `anthropic-messages`, and Hermes, OpenCode and Pi use
+`openai-completions`. Roller rejects a conflicting `api_protocol`. When upgrading a
+DeepSeek configuration, replace `openai-completions` with `anthropic-messages`
+or omit the field to use the Harness default.
 
 `benchmark.environment` maps shared variables to the names a benchmark expects:
 

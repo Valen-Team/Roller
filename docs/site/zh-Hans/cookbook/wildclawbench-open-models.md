@@ -171,7 +171,7 @@ CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000 ./collect-claude-code.sh \
 
 ## 使用 DeepSeek Harness 采集
 
-模型服务需支持流式 Chat Completions 和工具调用。图像任务还需要支持图像输入的模型。
+模型服务需支持流式 Messages 和工具调用。图像任务还需要模型支持图像输入。导出 SFT 时，请求历史中必须保留内联图片数据。
 
 Docker 路径从 Roller 仓库根目录构建任务镜像，然后进入示例目录。
 

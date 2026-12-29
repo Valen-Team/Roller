@@ -194,8 +194,8 @@ timeouts after those settings were applied.
 
 ## Collect with DeepSeek Harness
 
-Use a Chat Completions endpoint that streams tool calls. For image tasks, select
-a model that accepts images.
+Use a Messages endpoint that streams tool calls. For image tasks, select
+a model that accepts images. SFT export requires inline image data in the request history.
 
 For Docker, build the task image from the Roller repository root, then change
 to the example directory.

@@ -61,7 +61,8 @@ The Harness reads its key from `OPENAI_API_KEY` for Hermes, OpenCode, Pi Agent a
 
 | Harness | API the Harness speaks | Also needed |
 | --- | --- | --- |
-| Hermes, OpenCode, DeepSeek Harness, Pi Agent, Stirrup | Chat Completions | Nothing |
+| Hermes, OpenCode, Pi Agent, Stirrup | Chat Completions | Nothing |
+| DeepSeek Harness | Messages | On main after 0.8.1, `--token-ids` routes Messages to the Chat Completions endpoint automatically. Set `--api-base` to its base including `/v1` |
 | OpenClaw | Chat Completions, for a provider whose `api` is `openai-completions` in `--model-config` | Nothing |
 | Claude Code | Messages | `--claude-chat-completions` |
 | Codex | Responses | `--codex-chat-completions` |

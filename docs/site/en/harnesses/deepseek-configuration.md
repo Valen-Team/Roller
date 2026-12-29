@@ -1,31 +1,31 @@
 ---
 title: "DeepSeek Harness guide"
-description: "Pull or build the DeepSeek Harness image, connect it to a Chat Completions service with DeepSeek thinking fields, run one task, then choose a profile, permissions, limits and E2B sandboxes."
+description: "Pull or build the DeepSeek Harness image, connect it to a Messages service with DeepSeek thinking fields, run one task, then choose a profile, permissions, limits and E2B sandboxes."
 mdx:
   format: mdx
 ---
 
 # DeepSeek Harness guide
 
-The DeepSeek Harness runs text and file tasks through the official DeepSeek Harness. It connects to a Chat Completions service with streaming, tool calls, and DeepSeek thinking fields.
+The DeepSeek Harness runs text and file tasks through the official DeepSeek Harness. It connects to a Messages service with streaming, tool calls, and DeepSeek thinking fields.
 
-Roller currently pins the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 0.2.2rc2 and uses the `sdk-minimal` tool configuration, which provides Bash only. For Task fields, see [Task format reference](/roller/tasks/task-format/). For shared outputs, see [Trajectory output file guide](/roller/traces/trajectory-outputs/).
+Roller currently pins the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 0.2.2rc2 and uses the `sdk-minimal` tool configuration, which includes a persistent Bash shell. For Task fields, see [Task format reference](/roller/tasks/task-format/). For shared outputs, see [Trajectory output file guide](/roller/traces/trajectory-outputs/).
 
 ## When to use it
 
 Use the DeepSeek Harness when a task needs:
 
-- a Chat Completions endpoint compatible with DeepSeek thinking fields.
+- a Messages endpoint compatible with DeepSeek thinking fields.
 - one persistent Bash environment for text and ordinary file work.
 - single-turn, multi-turn, Task Agent, or User Simulator execution.
 - ACTF, SFT, token usage, and result-file export.
 
-This tool configuration has no image viewer, so it is not suitable for tasks that require visual understanding. Interactive login, custom plugins, and memory across tasks are also not supported.
+Interactive login, custom plugins, and memory across tasks are also not supported.
 
 ## Prerequisites
 
 - Roller installed, and a working Docker daemon.
-- A Chat Completions service that supports streaming, tool calls, and DeepSeek thinking fields, with its API address, an API key, and a model ID.
+- A Messages service that supports streaming, tool calls, and DeepSeek thinking fields, with its API address, an API key, and a model ID.
 
 <Steps>
 
@@ -55,11 +55,15 @@ The default base image is `python:3.12-slim`, with Linux x86_64 and aarch64 supp
 
 ## Configure the model API
 
+The pinned SDK sends `POST /v1/messages`. On the main branch after 0.8.1,
+Roller uses the official Messages base by default. With 0.8.1, set the base
+explicitly. Use a build from main for request capture and tool-result conversion.
+
 The DeepSeek Harness reads three settings:
 
 | Setting | Default source | CLI override |
 | --- | --- | --- |
-| API address | `DEEPSEEK_BASE_URL`, then `https://api.deepseek.com` | `--deepseek-api-base`, or `--api-base` for a single-Harness run |
+| API address | `DEEPSEEK_BASE_URL`, then `https://api.deepseek.com/anthropic` | `--deepseek-api-base`, or `--api-base` for a single-Harness run |
 | API key | `DEEPSEEK_API_KEY` | `--deepseek-api-key-env`, or `--api-key-env` for a single-Harness run |
 | Model ID | The task `model` or `--model` | Sent to the service unchanged |
 
@@ -102,7 +106,7 @@ This table lists DeepSeek-specific runtime flags only. See [Configure the model 
 | Option | Default / behavior |
 | --- | --- |
 | `--deepseek-image` | Takes precedence over `--docker-image`. If neither is set, `ROLLER_DEEPSEEK_IMAGE` is used, with `roller-deepseek:0.2.2rc2` as the fallback |
-| `--deepseek-profile NAME` | `sdk-minimal` by default, which provides Bash only. `sdk` selects the full native profile with its file, search, and shell tools |
+| `--deepseek-profile NAME` | `sdk-minimal` by default, which includes a persistent Bash shell. `sdk` selects the full native profile with its file, search, and shell tools |
 | `--deepseek-permission-mode MODE` | Accepts `read-only`, `workspace-write`, or `danger-full-access`, and applies inside the task container only. When unset, `sdk-minimal` keeps its own mode and every other profile runs with `danger-full-access`, because the file sandbox those profiles default to has no backend in the container |
 | `--deepseek-input-modalities` | `text` by default. `text,image` declares that the model accepts images, which lets the `read_image` tool of the `sdk` profile send them. It does not add vision to the model service |
 | `--deepseek-max-steps` | 12 model requests per user turn. Task and conversation deadlines also apply |
@@ -120,15 +124,15 @@ Use Python 3.11 or later on the collector and install the `e2b` extra from the R
 
 ## Multimodal input
 
-The default `sdk-minimal` configuration provides one persistent `bash` tool and no image viewer, so it supports text and ordinary file tasks only.
+The default input modality is text.
 
-To let the model see images, select `--deepseek-profile sdk` and add `--deepseek-input-modalities text,image`. Image files enter the workspace through `files.inputs`, and the model opens them with the `read_image` tool. The images it reads are kept in ACTF and SFT with the tool result that returned them. Task `messages[].content` accepts strings only, and `files.attach_images` is not supported.
+To let the model see images, select `--deepseek-profile sdk` and add `--deepseek-input-modalities text,image`. Image files enter the workspace through `files.inputs`, and the model opens them with the `read_image` tool. Roller associates inline image data with the matching tool call in ACTF and SFT. If the service uses only a Files API reference, conversion stops because the image bytes are missing. Task `messages[].content` accepts strings only, and `files.attach_images` is not supported.
 
 ## Tools and capability limits
 
-The current `sdk-minimal` configuration provides one persistent `bash` tool. File operations and content search also use Bash commands. Separate image, Web, MCP, and subagent tools are not available.
+The `sdk-minimal` profile provides `bash`, `read_image`, and `working_directory`. Its shell persists across calls.
 
-`--deepseek-profile sdk` selects the full native profile instead. Its tools come from the SDK, and its Bash tool starts a separate process for each call, so shell variables do not persist between calls while files and the session do. The delegation tools of that profile (`subagent`, `subagent_fork`, `list_agents`, `interrupt_agent`, `send_message`, `workflow`, and `ralph`) are not offered to the model. See [Harness tool availability](/roller/harnesses/tool-availability/).
+`--deepseek-profile sdk` selects the full native profile instead. Its tools come from the SDK, and its Bash tool starts a separate process for each call, so shell variables do not persist between calls while files and the session do. The delegation tools of that profile (`subagent`, `subagent_fork`, `list_agents`, `interrupt_agent`, `send_message`, `wait_agent`, `workflow`, and `ralph`) are not offered to the model. See [Harness tool availability](/roller/harnesses/tool-availability/).
 
 Automatic compaction is disabled. Long tasks need a sufficiently large `--deepseek-context-length`, and the selected endpoint must support the DeepSeek request format and thinking fields.
 

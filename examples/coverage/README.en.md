@@ -46,7 +46,7 @@ The local `.env` is ignored by Git and must be explicitly exported. The defaults
 | Claude Code | Anthropic Messages | `ROLLER_TEST_CLAUDE_CODE_MODEL` | `--claude-api-base` and `--claude-api-key-env` |
 | Hermes | Chat Completions | `ROLLER_TEST_HERMES_MODEL` | `--hermes-api-base` and `--hermes-api-key-env` |
 | OpenCode | Streaming Chat Completions | `ROLLER_TEST_OPENCODE_MODEL` | `--opencode-api-base`, `--opencode-api-key-env` |
-| DeepSeek Harness | DeepSeek Chat Completions | `ROLLER_TEST_DEEPSEEK_MODEL` | `--deepseek-api-base`, `--deepseek-api-key-env` |
+| DeepSeek Harness | DeepSeek Messages | `ROLLER_TEST_DEEPSEEK_MODEL` | `--deepseek-api-base`, `--deepseek-api-key-env` |
 | Pi Agent | Streaming Chat Completions | `ROLLER_TEST_PI_MODEL` | `--pi-api-base`, `--pi-api-key-env` |
 
 OpenClaw's model ID and protocol are set by `ROLLER_TEST_OPENCLAW_MODEL_ID` and `ROLLER_TEST_OPENCLAW_API` in `.env`. Verify that the endpoint supports the protocol required by each Harness. The environment template also lists optional image overrides.

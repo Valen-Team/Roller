@@ -16,7 +16,7 @@ The tool definitions a model actually received are recorded in `trace.jsonl` and
 | Claude Code | Native Claude Code tools | `--claude-settings`, `--claude-permission-mode` |
 | Hermes | The `terminal` and `file` toolsets, plus `vision` unless `--no-hermes-vision` is set | `--hermes-toolset NAME`, repeatable. `native` selects Hermes' own toolset discovery |
 | OpenCode | `bash`, `read`, `write`, `edit`, `apply_patch`, `glob`, `grep`, and `skill` | `--opencode-native-tools`, with `--opencode-deny-tool NAME` for exclusions |
-| DeepSeek | The `sdk-minimal` profile, which provides one persistent `bash` tool | `--deepseek-profile sdk`, `--deepseek-permission-mode MODE`, `--deepseek-input-modalities text,image` |
+| DeepSeek | The `sdk-minimal` profile, with persistent `bash`, `read_image`, and `working_directory` | `--deepseek-profile sdk`, `--deepseek-permission-mode MODE`, `--deepseek-input-modalities text,image` |
 | Pi Agent | The seven built-in tools `read`, `bash`, `edit`, `write`, `grep`, `find`, and `ls` | None |
 | Stirrup | `code_exec`, `view_image`, and `finish` | None (commands execute in the sample container or remote sandbox) |
 

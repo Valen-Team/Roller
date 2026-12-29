@@ -173,7 +173,7 @@ roller view runs/quickstart
 | [**Claude Code**](https://valen-team.github.io/zh-Hans/roller/harnesses/claude-code-configuration/) | Anthropic `/v1/messages` · 原生 thinking | 支持 | 均支持 *（token 需转换参数）* | `~/.claude` | 本地构建（`docker/claude-code`） |
 | [**Hermes**](https://valen-team.github.io/zh-Hans/roller/harnesses/hermes-configuration/) | OpenAI Chat · 终端与文件工具 | — | 均支持 | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
 | [**OpenCode**](https://valen-team.github.io/zh-Hans/roller/harnesses/opencode-configuration/) | OpenAI Chat · OpenCode CLI | 单智能体任务 | 均支持 | `~/.local/share/opencode` | `ghcr.io/valen-team/roller-opencode:1.19.6` |
-| [**DeepSeek Harness**](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/) | DeepSeek Chat · 持久化 Bash | WildClawBench（`e2b`） | 均支持 | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
+| [**DeepSeek Harness**](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/) | DeepSeek Messages · 持久化 Bash | WildClawBench（`e2b`） | 均支持 | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
 | [**Pi Agent**](https://valen-team.github.io/zh-Hans/roller/harnesses/pi-configuration/) | OpenAI Chat · 7 个文件与终端工具 | — | 均支持 | `~/.pi/agent/sessions` | `ghcr.io/valen-team/roller-pi:1.6.1` |
 | [**Stirrup**](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/) | OpenAI Chat · `code_exec` + `view_image` | 支持 | Token IDs | — | `python:3.13-slim` |
 

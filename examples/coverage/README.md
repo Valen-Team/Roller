@@ -30,7 +30,7 @@ python examples/coverage/suite.py run --case '*' --dry-run
 | Claude Code | Anthropic Messages | `ROLLER_TEST_CLAUDE_CODE_MODEL` | `--claude-api-base`、`--claude-api-key-env` |
 | Hermes | Chat Completions | `ROLLER_TEST_HERMES_MODEL` | `--hermes-api-base`、`--hermes-api-key-env` |
 | OpenCode | Streaming Chat Completions | `ROLLER_TEST_OPENCODE_MODEL` | `--opencode-api-base`、`--opencode-api-key-env` |
-| DeepSeek Harness | DeepSeek Chat Completions | `ROLLER_TEST_DEEPSEEK_MODEL` | `--deepseek-api-base`、`--deepseek-api-key-env` |
+| DeepSeek Harness | DeepSeek Messages | `ROLLER_TEST_DEEPSEEK_MODEL` | `--deepseek-api-base`、`--deepseek-api-key-env` |
 | Pi Agent | Streaming Chat Completions | `ROLLER_TEST_PI_MODEL` | `--pi-api-base`、`--pi-api-key-env` |
 
 ```bash

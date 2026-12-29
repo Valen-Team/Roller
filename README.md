@@ -173,7 +173,7 @@ Select a runtime globally via `--harness` or per task via the `harness` field. A
 | [**Claude Code**](https://valen-team.github.io/roller/harnesses/claude-code-configuration/) | Anthropic `/v1/messages` · Native thinking | Yes | Both *(chat proxy for tokens)* | `~/.claude` | Local (`docker/claude-code`) |
 | [**Hermes**](https://valen-team.github.io/roller/harnesses/hermes-configuration/) | OpenAI Chat · Terminal & file tools | — | Both | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
 | [**OpenCode**](https://valen-team.github.io/roller/harnesses/opencode-configuration/) | OpenAI Chat · OpenCode CLI | Single-agent | Both | `~/.local/share/opencode` | `ghcr.io/valen-team/roller-opencode:1.19.6` |
-| [**DeepSeek Harness**](https://valen-team.github.io/roller/harnesses/deepseek-configuration/) | DeepSeek Chat · Persistent Bash | WildClawBench (`e2b`) | Both | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
+| [**DeepSeek Harness**](https://valen-team.github.io/roller/harnesses/deepseek-configuration/) | DeepSeek Messages · Persistent Bash | WildClawBench (`e2b`) | Both | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
 | [**Pi Agent**](https://valen-team.github.io/roller/harnesses/pi-configuration/) | OpenAI Chat · 7 file/shell tools | — | Both | `~/.pi/agent/sessions` | `ghcr.io/valen-team/roller-pi:1.6.1` |
 | [**Stirrup**](https://valen-team.github.io/roller/harnesses/stirrup-configuration/) | OpenAI Chat · `code_exec` + `view_image` | Yes | Token IDs | — | `python:3.13-slim` |
 

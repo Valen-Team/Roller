@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run one model exposed through Chat Completions.
+# Run one model exposed through Messages.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${WILDCLAWBENCH_ROOT:?path of the WildClawBench checkout}"
 : "${MODEL:?model ID served by the endpoint}"
-: "${MODEL_BASE:?Chat Completions API base URL}"
+: "${MODEL_BASE:?Messages API base URL}"
 : "${OPENROUTER_BASE_URL:?judge API base URL, including /v1}"
 : "${JUDGE_MODEL:?judge model ID}"
 export DEEPSEEK_API_KEY="${DEEPSEEK_API_KEY:-not-required}"
