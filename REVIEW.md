@@ -12,9 +12,9 @@ Follow the [issue-first policy](CONTRIBUTING.md#issue-first) and its exceptions.
 - Ask for a reproducer when the only evidence is a code reading. Check that the author verified the change, including any AI-generated code.
 - If a contributor already has two other PRs awaiting review, ask them to finish one first unless a maintainer approved an exception.
 
-### Suggested reply when closing a premature PR
+### Automatic closures
 
-> Thanks for contributing! Please open or link an issue with a minimal reproduction or use case. We're closing this PR for now. Once a maintainer marks the issue `ready for PR` and assigns the work to you, you're welcome to reopen it.
+The workflow explains missing or ineligible issues before closing the PR. Check the proposed scope and the two-PR limit manually. For a typo, a broken link or internal maintainer housekeeping, add `issue-exempt` to the PR and reopen it. A claim in the PR description cannot grant an exemption.
 
 ## Block On
 
