@@ -325,6 +325,8 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
+**[Start with an issue](CONTRIBUTING.md#issue-first).** Wait for a maintainer to mark it `ready for PR`, then comment to claim the work and wait for assignment. Keep at most two PRs awaiting review. The guide lists exceptions.
+
 Check the [roadmap (#201)](https://github.com/Valen-Team/Roller/issues/201) and [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) labels, join [Discussions](https://github.com/Valen-Team/Roller/discussions), [Discord](https://discord.gg/TcVX8ks7bw), or our [WeChat community page](https://valen-team.github.io/community/), and run `pytest` + `ruff check` + `ruff format --check` before opening a PR. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 <a id="contributors"></a>

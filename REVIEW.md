@@ -2,6 +2,20 @@
 
 Review diffs for real failures and excess complexity. Ignore style or formatting nits already enforced by `ruff`.
 
+## Issue triage and PR review
+
+Start new reports and proposals at `needs triage`. Use `needs reproduction` when evidence is missing. Mark verified bugs `bug` and `confirmed`. Record the accepted scope on the issue before adding `ready for PR`, then assign the work to the contributor who claims it. Remove outdated status labels as the issue progresses.
+
+Follow the [issue-first policy](CONTRIBUTING.md#issue-first) and its exceptions. Leave PRs already open when the policy took effect under the previous process.
+
+- Check that the linked issue has `ready for PR`, the work is assigned to the author and the change fits the approved scope. A `confirmed` bug still needs agreement on the fix.
+- Ask for a reproducer when the only evidence is a code reading. Check that the author verified the change, including any AI-generated code.
+- If a contributor already has two other PRs awaiting review, ask them to finish one first unless a maintainer approved an exception.
+
+### Suggested reply when closing a premature PR
+
+> Thanks for contributing! Please open or link an issue with a minimal reproduction or use case. We're closing this PR for now. Once a maintainer marks the issue `ready for PR` and assigns the work to you, you're welcome to reopen it.
+
 ## Block On
 
 - **Architecture layering**: Imports under `src/roller/` must flow downward across the 7 layers in [CONTRIBUTING.md](CONTRIBUTING.md) (`models/redaction/option_specs` → `execution/sandbox` → `wire/capture` → `harnesses` → `benches` → `actf/sft/hf/importer/viewer` → `collector/cli`).
@@ -13,7 +27,7 @@ Review diffs for real failures and excess complexity. Ignore style or formatting
   - Put sample-affecting settings into `src/roller/run_lock.py` without changing existing runs' locks when unset; keep `--resume` compatible across patch releases.
 - **Minimal code & honest docs**:
   - Flag defensive bloat, duplicated helpers, or redundant CI gates.
-  - Commands in README/docs must work on the released version (or state git install pre-release); behaviour changes must note matching English/Chinese handbook and [CHANGELOG.md](CHANGELOG.md) updates.
+  - Commands in README/docs must work on the released version (or state git install pre-release). For behaviour changes, check [CHANGELOG.md](CHANGELOG.md) and handbook updates under the [translation policy](docs/site/README.md).
 
 ## Human Approval Required
 

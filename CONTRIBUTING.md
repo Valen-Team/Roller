@@ -1,6 +1,8 @@
 # Contributing to Roller
 
-Defects and feature requests go to [Issues](https://github.com/Valen-Team/Roller/issues). New Harnesses, new benches, fixes and documentation improvements are welcome as [pull requests](https://github.com/Valen-Team/Roller/pulls).
+**Start with an [issue](https://github.com/Valen-Team/Roller/issues).** Wait for a maintainer to mark it `ready for PR` and assign the work to you before opening a pull request. This applies to new PRs. PRs already open when this policy takes effect continue under the previous process.
+
+Report security or privacy vulnerabilities [privately](SECURITY.md). Keep them out of public issues and PRs.
 
 ## Getting started as a contributor
 
@@ -12,13 +14,30 @@ Defects and feature requests go to [Issues](https://github.com/Valen-Team/Roller
 - The [roadmap](https://github.com/Valen-Team/Roller/issues/201) lists what the next release is working towards.
 - Starter tasks carry the [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) labels. Each one states the goal, where to look in the code and when it is done.
 
-### Claiming an issue
+### Issue first
 
-Comment on the issue to take it, and a maintainer assigns it to you. If 2 days pass with no pull request and no update on the issue, it is open to others again.
+1. **Search first.** Add evidence to an existing issue if it covers the same problem. For a new bug report, include the version, minimal steps and sample input, expected and actual results, who is affected and a redacted example of the failure. If you only suspect a problem from reading the code, use the change proposal form and ask for help reproducing it.
+2. **Agree on the scope.** A maintainer verifies the bug or reviews the use case and decides which change to accept. This includes new features, Harnesses, benchmarks, performance improvements, refactors and test-only changes.
+3. **Claim the work.** Once the issue is marked `ready for PR`, comment with the part you want to take and wait for assignment. If you already claimed a `good first issue`, use that issue. After two days without a PR or an update from the assignee, the work is open to others again.
+4. **Open one focused PR.** Link the approved issue with `Closes #123`. Use `Refs #123` for an agreed part of a larger issue. Keep at most **two PRs awaiting review** at a time unless a maintainer agrees to more.
+
+| Issue label | What happens next |
+| --- | --- |
+| `needs triage` | A maintainer reviews the report or proposal. |
+| `needs reproduction` | Add a minimal example, failing test or redacted output. |
+| `confirmed` | A maintainer verified the bug. Wait for agreement on the fix. |
+| `ready for PR` | A maintainer approved the scope. You can claim the work. |
+| `duplicate` or `wontfix` | Follow the linked issue or the maintainer's decision. |
+
+Typo and broken-link fixes, Dependabot updates and internal maintainer housekeeping can skip the issue step. Maintainers may close other PRs submitted before approval and invite the author to return once the issue is ready.
+
+### AI-assisted contributions
+
+AI tools are welcome. Read and understand every line you submit, reproduce the problem yourself and explain how you verified the fix. You are responsible for the entire change. Keep speculative safeguards, unrelated refactors and unnecessary abstractions out of the PR.
 
 ### What to expect from maintainers
 
-Maintainers give a first response to every new issue, discussion and pull request within 24 hours. They review a small pull request that passes CI within 2 days, and it ships in the next release.
+Maintainers give a first response to every new issue, discussion and pull request within 24 hours. They review small PRs that follow this process and pass CI within 2 days. Accepted changes ship in the next release.
 
 ### Credit
 
@@ -252,10 +271,10 @@ python -m pytest tests/test_fixtures.py -k sandbox
 
 ## Pull requests
 
-- Keep a pull request to one change. Describe the problem, the change and how you verified it.
+- Follow the [issue-first process](#issue-first). Keep a pull request to one change. Describe the problem, the change and how you verified it.
 - Keep module imports flowing downward through the seven architecture layers above.
 - Add or update tests for behaviour you change.
-- When behaviour changes, update the handbook in the [website repository](https://github.com/Valen-Team/valen-team.github.io), in `roller/` and `i18n/zh-Hans/docusaurus-plugin-content-docs-roller/current/`, and the two READMEs when they are affected. The English and Chinese pages mirror each other section by section.
+- When behaviour changes, update the [handbook](docs/site/README.md) in the same PR and both READMEs when affected. Follow the handbook's translation policy.
 - A new `roller collect` option is declared as an `OptionSpec` (in `src/roller/option_specs.py`, the Harness module's `CLI_OPTIONS`, or the Bench adapter's `cli_options`) and mapped to a YAML key or listed in `COLLECT_ONLY_FLAGS`. A test fails otherwise.
 - A setting that changes what a sample contains belongs in the run lock, so that `--resume` refuses to mix samples collected with different settings. A new option must leave the lock of existing runs unchanged when it is not used.
 - A run resumes under every patch release of the minor series that created it, so one run can hold samples collected by several patch releases. A change to the SFT projection fits a patch release, because Resume rewrites `trace_SFT.json` from the trace. A change after which new samples no longer belong with those an earlier release of the series collected waits for the next minor release.
@@ -264,7 +283,7 @@ python -m pytest tests/test_fixtures.py -k sandbox
 
 ## Documentation
 
-The handbook is published at [valen-team.github.io/roller](https://valen-team.github.io/roller/) and is built with the website. Its source is in the [website repository](https://github.com/Valen-Team/valen-team.github.io).
+The handbook is published at [valen-team.github.io/roller](https://valen-team.github.io/roller/). Edit its [source in this repository](docs/site/README.md).
 
 ## Upgrading pinned Harness images
 
