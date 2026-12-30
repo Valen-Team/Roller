@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from roller.benches import build_report, format_report, mean_aggregate
+from roller.benches import build_report, format_report, mean_aggregate, sample_score
 from roller.benches.qwenclaw import QwenClawBenchAdapter
 from roller.benches.skillsbench import SkillsBenchAdapter
 from roller.cli import _bench_report, main
@@ -214,6 +214,30 @@ class DenominatorTests(unittest.TestCase):
                     ),
                     (0.5, 1, 1),
                 )
+
+    def test_pinchbench_fallback_ignores_judge_settings(self) -> None:
+        row = _row("t2", score=float("nan"))
+        scores = row["bench_scores"]
+        scores.update(
+            judge_model="test-judge",
+            judge_protocol="openai_chat_completions",
+            judge_temperature=0.0,
+            judge_max_tokens_field="max_completion_tokens",
+            judge_max_tokens=2048,
+            judge_attempts=1,
+        )
+
+        report = mean_aggregate([_row("t1", score=1.0), row])
+
+        self.assertIsNone(report["tasks"][1]["score"])
+        self.assertEqual((report["average"], report["unscored_count"]), (0.5, 1))
+        self.assertEqual(sample_score(scores, "judge_temperature"), 0.0)
+        scores.update({"llm_judge.quality": 0.5, "automated.present": 1.0})
+        self.assertEqual(sample_score(scores), 0.75)
+
+    def test_custom_graders_can_use_judge_fields_as_scores(self) -> None:
+        scores = {"judge_attempts": 1, "judge_quality": 0.5}
+        self.assertEqual(sample_score(scores), 0.75)
 
     def test_unscored_samples_count_as_zero_in_headline_and_categories(self) -> None:
         rows = [

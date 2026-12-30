@@ -6,6 +6,7 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 ### Fixed
 
+- Reports, the Viewer and Hugging Face exports now exclude PinchBench judge settings from the score when the total is missing or non-finite. This also applies to existing runs.
 - The default Hugging Face export now applies exclusions and replacements to result paths in the `files` column, including automatic redaction of host names in file names. Export existing runs again to update the table.
 - The DeepSeek Harness now uses the official Messages endpoint by default, records tool results and enforces step limits with the pinned SDK. The `sdk` profile starts with the workspace path in its prompt.
 - Codex skips subagent and internal session files even when they omit the parent thread ID. An empty or truncated sibling file no longer prevents Roller from finding the main session.

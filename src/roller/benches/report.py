@@ -30,14 +30,21 @@ def sample_score(
     """Reduce one grader payload to a single number.
 
     Follows WildClawBench's rule: prefer the declared aggregate key, otherwise
-    average whatever numeric fields the grader returned.
+    average the remaining finite scores.
     """
 
     numeric = _numeric(scores)
-    if not numeric:
-        return None
     if score_key in numeric:
         return numeric[score_key]
+    # PinchBench records judge request settings alongside the criterion scores.
+    if (
+        scores.get("judge_protocol") == "openai_chat_completions"
+        and "judge_max_tokens_field" in scores
+    ):
+        for key in ("judge_temperature", "judge_max_tokens", "judge_attempts"):
+            numeric.pop(key, None)
+    if not numeric:
+        return None
     return sum(numeric.values()) / len(numeric)
 
 

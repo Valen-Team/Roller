@@ -126,6 +126,10 @@ The default judge request matches the current upstream PinchBench settings:
 `max_completion_tokens=2048`, no streaming, a 300-second timeout, and one request. A separate
 3600-second wall-clock limit stops a hung grader process without changing that request.
 
+If `overall_score` is missing or non-finite, Roller averages the finite criterion scores.
+The judge's temperature, token limit and attempt count never enter that average. With no
+finite criteria, the sample counts as unscored. Regenerating a report leaves `score.json` unchanged.
+
 For a custom OpenAI-compatible judge, set `PINCHBENCH_JUDGE_BASE_URL`,
 `PINCHBENCH_JUDGE_API_KEY`, and `PINCHBENCH_JUDGE_MODEL`. Set
 `PINCHBENCH_JUDGE_MAX_TOKENS_FIELD=max_tokens` or
