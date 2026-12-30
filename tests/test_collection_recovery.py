@@ -49,13 +49,14 @@ def test_circuit_breaker_stops_dispatch_and_keeps_checkpoint(tmp_path):
 
         def run(self, request, output_dir, attempt):
             calls.append(request.index)
-            time.sleep(0.01)
+            # If the third rollout starts before the collector sees the second
+            # failure, keep the fourth queued until the breaker trips.
+            if request.index == 2:
+                collector._launch_gate.pause(5)
             return HarnessResult.error_result("service unavailable")
 
     collector = Collector(
-        CollectionConfig(
-            run_dir=tmp_path, parallel=1, launch_interval=0.02, max_consecutive_errors=2
-        ),
+        CollectionConfig(run_dir=tmp_path, parallel=1, max_consecutive_errors=2),
         lambda slot: Broken(),
     )
     with pytest.raises(CollectionStopped, match="2 rollouts in a row"):
@@ -63,7 +64,7 @@ def test_circuit_breaker_stops_dispatch_and_keeps_checkpoint(tmp_path):
     info = json.loads((tmp_path / "info.json").read_text())
     assert info["state"] == "interrupted"
     assert info["summary"]["processed"] == len(calls)
-    assert len(calls) < 4
+    assert calls in ([0, 1], [0, 1, 2])
 
 
 def test_first_sigint_harvests_running_results(tmp_path):
