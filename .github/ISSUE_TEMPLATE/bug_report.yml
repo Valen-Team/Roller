@@ -1,12 +1,18 @@
 name: Bug report / 问题反馈
 description: Report a reproducible bug in Roller. / 反馈 Roller 中可复现的故障或异常行为。
-labels: [bug]
+labels: ["needs triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        This report is public. Use sample data and remove API keys, tokens, or private details. [Report vulnerabilities privately](https://github.com/Valen-Team/Roller/security/advisories/new).
-        这里的内容会公开。请使用示例数据并移除密钥、令牌或隐私信息。[安全漏洞请私下报告](https://github.com/Valen-Team/Roller/security/advisories/new)。
+        Search existing issues first. For a suspected problem you haven't reproduced, use the change proposal form.
+        To submit a fix, wait for a maintainer to mark the issue `ready for PR`, then comment to claim it and wait for assignment. A `confirmed` bug still needs agreement on the fix.
+
+        请先搜索已有 Issue。仅从代码推测、尚未复现的问题请选择“改动建议”。
+        如想提交修复，请等维护者标记 `ready for PR` 后留言认领，获分配后再提 PR。`confirmed` 仅表示已确认问题，修复范围仍需讨论。
+
+        This report is public. Remove secrets and private data. [Report security or privacy vulnerabilities privately](https://github.com/Valen-Team/Roller/security/advisories/new).
+        这里的内容会公开。请移除密钥和隐私数据。[安全或隐私漏洞请私下报告](https://github.com/Valen-Team/Roller/security/advisories/new)。
   - type: input
     id: version
     attributes:
@@ -34,16 +40,15 @@ body:
   - type: textarea
     id: command
     attributes:
-      label: Command / 复现命令
-      description: The full `roller` command, with keys and private endpoints removed. / 完整的 `roller` 命令（请先脱敏密钥与内部地址）。
-      render: bash
+      label: Minimal reproduction / 最小复现
+      description: Give the steps, command or failing test and minimal sample input. Remove private endpoints. / 提供最少的操作步骤、命令或失败测试及示例输入，请移除内部地址。
     validations:
       required: true
   - type: textarea
     id: what-happened
     attributes:
-      label: Expected and actual behavior / 预期与实际结果
-      description: What you ran, what you expected, and what happened instead. / 说明你的操作、预期结果与实际结果。
+      label: Expected behavior, actual result and impact / 预期、实际结果与影响
+      description: What did you expect, what happened and who is affected? / 预期和实际结果有何差异，影响到谁？
     validations:
       required: true
   - type: input
@@ -54,6 +59,8 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs or additional context / 日志或补充信息
-      description: Optional. Redacted terminal output or the `error` field of a failed sample's `info.json`. / 选填。脱敏后的终端报错或失败样本 `info.json` 中的 `error` 字段。
+      label: Evidence / 复现证据
+      description: Include a small excerpt of redacted output, a failed assertion or the exact incorrect result. / 请贴出简短的脱敏输出、失败的断言或实际出错的结果。
       render: text
+    validations:
+      required: true
