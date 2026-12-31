@@ -305,8 +305,8 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
       Multimodal System One decision models (0.8B–27B) returning calibrated probabilities and visual bounding boxes in one pass.
     </td>
     <td width="50%" valign="top" align="center">
-      <a href="https://github.com/Valen-Team/open-skydive"><img src="https://raw.githubusercontent.com/Valen-Team/.github/main/profile/assets/project-skydive.svg" width="280" alt="Open Skydive"></a><br>
-      <strong><a href="https://github.com/Valen-Team/open-skydive">Open Skydive →</a></strong><br>
+      <a href="https://github.com/Valen-Team/valen-skydive"><img src="https://raw.githubusercontent.com/Valen-Team/.github/main/profile/assets/project-skydive.svg" width="280" alt="Valen Skydive"></a><br>
+      <strong><a href="https://github.com/Valen-Team/valen-skydive">Valen Skydive →</a></strong><br>
       Interruptible open-source desktop AI assistant with offline speech, visual guidance, and a private local MCP bridge for coding agents.
     </td>
   </tr>
