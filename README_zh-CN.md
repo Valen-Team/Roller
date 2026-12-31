@@ -305,8 +305,8 @@ runs/quickstart/
       单次前向直接输出校准概率与视觉定位框的多模态 System One 决策模型（0.8B–27B）。
     </td>
     <td width="50%" valign="top" align="center">
-      <a href="https://github.com/Valen-Team/open-skydive/blob/main/README.zh-CN.md"><img src="https://raw.githubusercontent.com/Valen-Team/.github/main/profile/assets/project-skydive.svg" width="280" alt="Open Skydive"></a><br>
-      <strong><a href="https://github.com/Valen-Team/open-skydive/blob/main/README.zh-CN.md">Open Skydive →</a></strong><br>
+      <a href="https://github.com/Valen-Team/valen-skydive/blob/main/README.zh-CN.md"><img src="https://raw.githubusercontent.com/Valen-Team/.github/main/profile/assets/project-skydive.svg" width="280" alt="Valen Skydive"></a><br>
+      <strong><a href="https://github.com/Valen-Team/valen-skydive/blob/main/README.zh-CN.md">Valen Skydive →</a></strong><br>
       随时可接管的开源桌面 AI 助手，自带离线语音与视觉引导，并支持通过私有本地 MCP 桥接 Claude Code / Codex。
     </td>
   </tr>
