@@ -1,22 +1,25 @@
 # Contributing to Roller
 
-**Start with an [issue](https://github.com/Valen-Team/Roller/issues).** Wait for a maintainer to mark it `ready for PR` and assign the work to you before opening a pull request. This applies to new PRs. PRs already open when this policy takes effect continue under the previous process.
+[Quick feedback](https://github.com/Valen-Team/Roller/issues/new?template=feedback.yml) takes just a few words in English or Chinese. No PR needed. [Report a bug](https://github.com/Valen-Team/Roller/issues/new?template=bug_report.yml) · [Report security or privacy concerns privately](SECURITY.md)
 
-Report security or privacy vulnerabilities [privately](SECURITY.md). Keep them out of public issues and PRs.
+[Browse available tasks](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22ready+for+PR%22) or [propose a change](https://github.com/Valen-Team/Roller/issues/new?template=feature_request.yml). Before opening a PR, [start with an issue](#issue-first) and wait for scope approval and assignment.
+
+[快速反馈](https://github.com/Valen-Team/Roller/issues/new?template=feedback.yml)写几句话即可，中英文均可，无需提交 PR。[报告故障](https://github.com/Valen-Team/Roller/issues/new?template=bug_report.yml) · [私下报告安全或隐私问题](SECURITY.md#简体中文)
+
+[查看可认领任务](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22ready+for+PR%22)，或[提出改动建议](https://github.com/Valen-Team/Roller/issues/new?template=feature_request.yml)。如要提交 PR，请[先提 Issue](#issue-first)，等维护者批准范围并分配给你。
 
 ## Getting started as a contributor
 
 ### Where to go
 
-- Defects and feature requests go to [Issues](https://github.com/Valen-Team/Roller/issues), so they stay searchable.
-- Longer questions, including "how would I add X", and design ideas go to [Discussions](https://github.com/Valen-Team/Roller/discussions): [Q&A](https://github.com/Valen-Team/Roller/discussions/categories/q-a) for how something works, [Ideas](https://github.com/Valen-Team/Roller/discussions/categories/ideas) for a direction you would like to talk through before writing code.
-- Real-time conversation happens on [Discord](https://discord.gg/TcVX8ks7bw).
-- The [roadmap](https://github.com/Valen-Team/Roller/issues/201) lists what the next release is working towards.
-- Starter tasks carry the [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) labels. Each one states the goal, where to look in the code and when it is done.
+- Ask questions in [Discussions](https://github.com/Valen-Team/Roller/discussions) or on [Discord](https://discord.gg/TcVX8ks7bw). See the [roadmap](https://github.com/Valen-Team/Roller/issues/201) for planned work.
+- [讨论区](https://github.com/Valen-Team/Roller/discussions)和 [Discord](https://discord.gg/TcVX8ks7bw) 欢迎提问。后续计划见[路线图](https://github.com/Valen-Team/Roller/issues/201)。
 
 ### Issue first
 
-1. **Search first.** Add evidence to an existing issue if it covers the same problem. For a new bug report, include the version, minimal steps and sample input, expected and actual results, who is affected and a redacted example of the failure. If you only suspect a problem from reading the code, use the change proposal form and ask for help reproducing it.
+New PRs follow this process. PRs already open when it took effect follow the previous process.
+
+1. **Find or open an issue.** Search [existing issues](https://github.com/Valen-Team/Roller/issues) first and add to a matching report.
 2. **Agree on the scope.** A maintainer verifies the bug or reviews the use case and decides which change to accept. This includes new features, Harnesses, benchmarks, performance improvements, refactors and test-only changes.
 3. **Claim the work.** Once the issue is marked `ready for PR`, comment with the part you want to take and wait for assignment. If you already claimed a `good first issue`, use that issue. After two days without a PR or an update from the assignee, the work is open to others again.
 4. **Open one focused PR.** Link the approved issue with `Closes #123`. Use `Refs #123` for an agreed part of a larger issue. Keep at most **two PRs awaiting review** at a time unless a maintainer agrees to more.
