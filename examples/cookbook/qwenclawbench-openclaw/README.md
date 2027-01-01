@@ -117,5 +117,4 @@ per-check automated scores. `trace.jsonl` is the native OpenClaw transcript;
 root's `sft.jsonl` collects exported SFT records.
 
 For the full benchmark with three runs per task and the judge enabled, use
-`scripts/run-qwenclawbench.sh`; its options and the scoring rules are in the
-[QwenClawBench guide](https://valen-team.github.io/roller/benches/qwenclawbench/).
+[the run script](../../../scripts/run-qwenclawbench.sh). See the [grader](../../../src/roller/benches/qwenclaw/grader_runtime.py) for scoring rules.

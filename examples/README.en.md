@@ -1,6 +1,6 @@
 # Roller Examples
 
-[中文](README.md) · [Project home](../README.md) · [Getting Started](https://valen-team.github.io/roller/start/getting-started/) · [Task format](https://valen-team.github.io/roller/tasks/task-format/) · [Output files](https://valen-team.github.io/roller/traces/trajectory-outputs/)
+[中文](README.md) · [Project home](../README.md) · [Getting Started](https://valen-team.github.io/roller/docs/) · [Task format](https://valen-team.github.io/roller/docs/tasks/) · [Output files](../README.md#outputs)
 
 This folder holds configuration templates, tasks and run commands. Installation, task fields and the trajectory format are covered in the linked guides.
 
@@ -90,8 +90,7 @@ need `QWENCLAW_JUDGE_BASE_URL`, `QWENCLAW_JUDGE_API_KEY` and
 passed unchanged to `roller collect`, for example
 `./scripts/run-qwenclawbench.sh --resume`.
 
-The full run and grading constraints are in the
-[QwenClawBench guide](https://valen-team.github.io/roller/benches/qwenclawbench/).
+See the [run script](../scripts/run-qwenclawbench.sh) and [grader](../src/roller/benches/qwenclaw/grader_runtime.py).
 
 ### Run from a YAML configuration
 
@@ -104,7 +103,7 @@ roller bench run --config examples/benchmarks/base.yaml \
   --extra-config examples/benchmarks/qwenclawbench.yaml --dry-run
 ```
 
-Fields and layering rules are in [Benchmark run configuration](https://valen-team.github.io/roller/benches/benchmark-standard/).
+See the [benchmark configuration example](https://valen-team.github.io/roller/docs/benchmarks/).
 
 ## Coverage tests
 
@@ -133,7 +132,7 @@ Change `--case formats/jsonl/codex` to `--case '*'` to go through all 406 groups
 
 ### Configure, then run one group
 
-Prepare Roller and the image for your Harness as in [Getting Started](https://valen-team.github.io/roller/start/getting-started/), then copy the Coverage [environment template](coverage/config/.env.example). This example uses the four Codex addition tasks:
+Follow [Collect a run](https://valen-team.github.io/roller/docs/collect/) to prepare your environment, then copy the Coverage [environment template](coverage/config/.env.example). This example uses the four Codex addition tasks:
 
 ```bash
 cp examples/coverage/config/.env.example examples/coverage/config/.env
@@ -164,7 +163,7 @@ The model names in the merged JSON are placeholders, and merging brings the orig
 
 ## Prepare to collect the basic examples
 
-First install Roller as in [Getting Started](https://valen-team.github.io/roller/start/getting-started/#install-roller) and prepare at least one Harness image.
+First install Roller as in [Getting Started](https://valen-team.github.io/roller/docs/) and prepare at least one Harness image.
 
 Copy and edit the local API environment file:
 
@@ -198,7 +197,7 @@ Before a run, fill in the base URL, environment variables and parameter values t
   Messages APIs directly, and their model, endpoint, key environment variable and effort are all set on the CLI;
 - `--codex-config` and `--claude-settings` are optional entry points for each Harness's native configuration, not a model registry.
 
-The full rules are in the [OpenClaw Harness guide](https://valen-team.github.io/roller/harnesses/openclaw-configuration/#configure-the-model-api).
+See [model setup](https://valen-team.github.io/roller/docs/collect/).
 
 ## Basic tasks
 
@@ -262,12 +261,11 @@ roller collect \
 ```
 
 `--codex-config` is optional; the example file only sets the text verbosity Roller does not cover, and keeps a commented-out
-MCP template. The fourth task continues the session with `codex exec resume --last`. Image, API and reasoning
-details are in the [Codex Harness guide](https://valen-team.github.io/roller/harnesses/codex-configuration/).
+MCP template. The fourth task continues the session with `codex exec resume --last`. See the [Codex preview](https://valen-team.github.io/roller/docs/harnesses/setup/).
 
 ## OpenCode: native sessions and file tools
 
-Build the pinned image as in the [OpenCode guide](https://valen-team.github.io/roller/harnesses/opencode-configuration/), and configure a streaming Chat Completions service:
+Build the pinned image as in the [OpenCode image definition](../docker/opencode/README.md), and configure a streaming Chat Completions service:
 
 ```bash
 python examples/coverage/suite.py run --case data/txt/opencode \
@@ -280,7 +278,7 @@ Agent, Simulator, native session continuation, ACTF/SFT and Resume are supported
 
 ## DeepSeek Harness: native SDK and a persistent Bash
 
-Build the image as in the [DeepSeek guide](https://valen-team.github.io/roller/harnesses/deepseek-configuration/), and configure a DeepSeek-compatible service:
+Build the image as in the [DeepSeek image definition](../docker/deepseek/Dockerfile), and configure a DeepSeek-compatible service:
 
 ```bash
 python examples/coverage/suite.py run --case data/txt/deepseek \
@@ -294,7 +292,7 @@ Use `--case '*/deepseek' --exclude-case 'vision/*'` to select the 200 tasks with
 
 ## Pi Agent Harness: native sessions and file tools
 
-Build the image as in the [Pi guide](https://valen-team.github.io/roller/harnesses/pi-configuration/), and configure a streaming Chat Completions service that supports tool calls:
+Build the image as in the [Pi image definition](../docker/pi/Dockerfile), and configure a streaming Chat Completions service that supports tool calls:
 
 ```bash
 python examples/coverage/suite.py run --case data/txt/pi \
@@ -308,7 +306,7 @@ Use `--case '*/pi' --exclude-case 'vision/*'` to select the 200 tasks without vi
 
 ## Hermes: text, files and multi-turn tasks
 
-Build the image and configure a Chat Completions API as in the [Hermes guide](https://valen-team.github.io/roller/harnesses/hermes-configuration/), then run:
+Build the [Hermes image](../docker/hermes/Dockerfile) and configure a Chat Completions API, then run:
 
 ```bash
 python examples/coverage/suite.py run --case data/txt/hermes \
@@ -339,8 +337,7 @@ roller collect \
 ```
 
 `--claude-settings` is optional; the example file only turns off the commit co-author mark, and does not change the permission mode, thinking
-or tool behavior. The fourth task continues the session with `claude --continue`. Image, endpoint and thinking
-configuration are in the [Claude Code Harness guide](https://valen-team.github.io/roller/harnesses/claude-code-configuration/).
+or tool behavior. The fourth task continues the session with `claude --continue`. See the [harness settings example](https://valen-team.github.io/roller/docs/harnesses/setup/).
 
 ## Stirrup: the agent runs in the collector, the container runs the code
 
@@ -393,7 +390,7 @@ roller collect \
   --run-name examples-user-simulator
 ```
 
-The task already sets `model: my-openai-proxy/my-model`. A dynamic conversation also produces `conversation.json` and a `user_simulator/` trajectory; the Task Agent and the Simulator can each choose OpenClaw, Codex, Claude Code, Hermes, OpenCode, DeepSeek or Pi in their own fields. See [User Simulator](https://valen-team.github.io/roller/tasks/user-simulator/).
+The task already sets `model: my-openai-proxy/my-model`. A dynamic conversation also produces `conversation.json` and a `user_simulator/` trajectory; the Task Agent and the Simulator can each choose OpenClaw, Codex, Claude Code, Hermes, OpenCode, DeepSeek or Pi in their own fields. See [User Simulator example](tasks/user-simulator.jsonl).
 
 ### Multimodal input
 
@@ -454,4 +451,4 @@ Check that:
 - every successful sample has `trace.jsonl`, `trace_ACTF.json`, `trace_SFT.json` and `info.json`;
 - `sft.jsonl` in the run root collects the successful samples in request order.
 
-To write tasks, see [Task format](https://valen-team.github.io/roller/tasks/task-format/); to choose the files you need for training, debugging and auditing, see the [trajectory output files guide](https://valen-team.github.io/roller/traces/trajectory-outputs/).
+To write tasks, see [Task format](https://valen-team.github.io/roller/docs/tasks/); to choose the files you need for training, debugging and auditing, see the [trajectory output files guide](../README.md#outputs).

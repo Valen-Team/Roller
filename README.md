@@ -28,9 +28,9 @@
 <p align="center">
   <strong>English</strong> · <a href="README_zh-CN.md">简体中文</a> ·
   <a href="https://arxiv.org/abs/2611.40591">Technical Report</a> ·
-  <a href="https://valen-team.github.io/roller/">Docs</a> ·
-  <a href="https://valen-team.github.io/roller/start/cli-reference/">CLI</a> ·
-  <a href="https://valen-team.github.io/roller/cookbook/">Cookbook</a> ·
+  <a href="https://valen-team.github.io/roller/docs/">Docs</a> ·
+  <a href="https://valen-team.github.io/roller/docs/cli/">CLI</a> ·
+  <a href="examples/README.en.md#cookbook">Cookbook</a> ·
   <a href="examples/README.en.md">Examples</a> ·
   <a href="https://github.com/Valen-Team">by Valen Team ↗</a>
 </p>
@@ -70,7 +70,7 @@ uv tool install roller-agent    # or: python -m pip install roller-agent
 
 ### 1. Inspect local sessions immediately (no Docker or API needed)
 
-Already using **Claude Code**, **Codex**, **OpenCode**, or **Pi**? Import sessions from your machine into a Roller run and step through every tool call in the read-only Viewer ([import guide →](https://valen-team.github.io/roller/traces/import/)).
+Already using **Claude Code**, **Codex**, **OpenCode**, or **Pi**? Import sessions from your machine into a Roller run and step through every tool call in the read-only Viewer ([import guide →](https://valen-team.github.io/roller/docs/)).
 
 ```bash
 roller import --dry-run                             # preview sessions grouped by project
@@ -107,7 +107,7 @@ roller export runs/my-sessions --format hf --output my-sessions-hf
 roller export runs/my-sessions
 ```
 
-`--format hf` strips endpoints, hosts, paths, usernames, and credentials while writing uncategorized findings to `<output>.redaction-report.json`—review the report, add `--redact-rules FILE`, and run a secret scan before uploading. Browse our 1,680-attempt public release: [Roller-WildClawBench-Trajectories](https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories) ([cookbook →](https://valen-team.github.io/roller/cookbook/wildclawbench-open-models/)).
+`--format hf` strips endpoints, hosts, paths, usernames, and credentials while writing uncategorized findings to `<output>.redaction-report.json`—review the report, add `--redact-rules FILE`, and run a secret scan before uploading. Browse our 1,680-attempt public release: [Roller-WildClawBench-Trajectories](https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories) ([cookbook →](examples/cookbook/wildclawbench-open-models/)).
 
 ---
 
@@ -149,14 +149,14 @@ roller view runs/quickstart
   autoload -Uz compinit && compinit && eval "$(roller completion zsh)"    # zsh
   roller completion fish | source                                         # fish
   ```
-- **Minimal custom task** (`.jsonl`, JSON array, or `{"tasks": [...]}` — [full schema](https://valen-team.github.io/roller/tasks/task-format/)):
+- **Minimal custom task** (`.jsonl`, JSON array, or `{"tasks": [...]}` — [task guide](https://valen-team.github.io/roller/docs/tasks/)):
   ```json
   {"schema_version":"roller.task/v1","id":"hello","prompt":"Compute 2+3. Reply with the number only."}
   ```
 
 </details>
 
-[Full Getting Started Guide →](https://valen-team.github.io/roller/start/getting-started/)
+[Collect a run →](https://valen-team.github.io/roller/docs/collect/)
 
 ---
 
@@ -164,18 +164,18 @@ roller view runs/quickstart
 
 ## Harnesses (8)
 
-Select a runtime globally via `--harness` or per task via the `harness` field. All eight read the same task schema and write the same unified sample layout.
+Select a runtime globally via `--harness` or per task via the `harness` field. All eight share a task schema and sample layout. [Check the model protocol](https://valen-team.github.io/roller/docs/harnesses/) and [preview one task](https://valen-team.github.io/roller/docs/harnesses/setup/).
 
 | Harness | Model API & Highlights | Remote Sandbox | Token IDs / User Sim | `roller import` | Image |
 | --- | --- | --- | --- | --- | --- |
-| [**OpenClaw**](https://valen-team.github.io/roller/harnesses/openclaw-configuration/) *(default)* | OpenAI Responses / Chat · Multimodal | — | Both | — | `ghcr.io/openclaw/openclaw:2026.11.10` |
-| [**Codex**](https://valen-team.github.io/roller/harnesses/codex-configuration/) | OpenAI Responses · Codex CLI | Single-agent | Both *(chat proxy for tokens)* | `~/.codex` | `ghcr.io/valen-team/roller-codex:0.172.0` |
-| [**Claude Code**](https://valen-team.github.io/roller/harnesses/claude-code-configuration/) | Anthropic `/v1/messages` · Native thinking | Yes | Both *(chat proxy for tokens)* | `~/.claude` | Local (`docker/claude-code`) |
-| [**Hermes**](https://valen-team.github.io/roller/harnesses/hermes-configuration/) | OpenAI Chat · Terminal & file tools | — | Both | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
-| [**OpenCode**](https://valen-team.github.io/roller/harnesses/opencode-configuration/) | OpenAI Chat · OpenCode CLI | Single-agent | Both | `~/.local/share/opencode` | `ghcr.io/valen-team/roller-opencode:1.19.6` |
-| [**DeepSeek Harness**](https://valen-team.github.io/roller/harnesses/deepseek-configuration/) | DeepSeek Messages · Persistent Bash | WildClawBench (`e2b`) | Both | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
-| [**Pi Agent**](https://valen-team.github.io/roller/harnesses/pi-configuration/) | OpenAI Chat · 7 file/shell tools | — | Both | `~/.pi/agent/sessions` | `ghcr.io/valen-team/roller-pi:1.6.1` |
-| [**Stirrup**](https://valen-team.github.io/roller/harnesses/stirrup-configuration/) | OpenAI Chat · `code_exec` + `view_image` | Yes | Token IDs | — | `python:3.13-slim` |
+| **OpenClaw** *(default)* | OpenAI Responses / Chat · Multimodal | — | Both | — | `ghcr.io/openclaw/openclaw:2026.11.10` |
+| **Codex** | OpenAI Responses · Codex CLI | Single-agent | Both *(chat proxy for tokens)* | `~/.codex` | `ghcr.io/valen-team/roller-codex:0.172.0` |
+| **Claude Code** | Anthropic `/v1/messages` · Native thinking | Yes | Both *(chat proxy for tokens)* | `~/.claude` | Local (`docker/claude-code`) |
+| **Hermes** | OpenAI Chat · Terminal & file tools | — | Both | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
+| **OpenCode** | OpenAI Chat · OpenCode CLI | Single-agent | Both | `~/.local/share/opencode` | `ghcr.io/valen-team/roller-opencode:1.19.6` |
+| **DeepSeek Harness** | DeepSeek Messages · Persistent Bash | WildClawBench (`e2b`) | Both | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
+| **Pi Agent** | OpenAI Chat · 7 file/shell tools | — | Both | `~/.pi/agent/sessions` | `ghcr.io/valen-team/roller-pi:1.6.1` |
+| **Stirrup** | OpenAI Chat · `code_exec` + `view_image` | Yes | Token IDs | — | `python:3.13-slim` |
 
 <details>
 <summary>Remote sandbox providers (E2B, Alibaba ROCK, custom plugins) &amp; Stirrup extras</summary>
@@ -192,20 +192,20 @@ Select a runtime globally via `--harness` or per task via the `harness` field. A
 
 ## Benchmarks (10)
 
-Run via `roller collect --bench` or declarative YAML (`roller bench run --config ...`, [benchmark standard →](https://valen-team.github.io/roller/benches/benchmark-standard/)). Generate Markdown tables or CSV reports with `roller bench report RUN_DIR --format markdown|csv`.
+Run via `roller collect --bench` or declarative YAML (`roller bench run --config ...`, [benchmark guide →](https://valen-team.github.io/roller/docs/benchmarks/)). Generate Markdown tables or CSV reports with `roller bench report RUN_DIR --format markdown|csv`.
 
 | Benchmark | Default Harness | Scope & Grading |
 | --- | --- | --- |
-| [**WildClawBench**](https://valen-team.github.io/roller/benches/wildclawbench/) | `openclaw` | 60 real-scenario tasks across 6 categories |
-| [**SkillsBench**](https://valen-team.github.io/roller/benches/skillsbench/) | `opencode` | Per-task built environments; with-skill vs. no-skill official verifiers |
-| [**PinchBench**](https://valen-team.github.io/roller/benches/pinchbench/) | `openclaw` | Automated, LLM-judge, hybrid, and multi-session tasks |
-| [**QwenClawBench**](https://valen-team.github.io/roller/benches/qwenclawbench/) | `openclaw` | 100 tasks across 8 domains with repeated runs per task |
+| [**WildClawBench**](https://valen-team.github.io/roller/docs/benchmarks/) | `openclaw` | 60 real-scenario tasks across 6 categories |
+| [**SkillsBench**](https://valen-team.github.io/roller/docs/benchmarks/catalog/#skillsbench) | `opencode` | Per-task built environments; with-skill vs. no-skill official verifiers |
+| [**PinchBench**](https://valen-team.github.io/roller/docs/benchmarks/catalog/) | `openclaw` | Automated, LLM-judge, hybrid, and multi-session tasks |
+| [**QwenClawBench**](https://valen-team.github.io/roller/docs/benchmarks/catalog/) | `openclaw` | 100 tasks across 8 domains with repeated runs per task |
 | [**ClawBench**](examples/benchmarks/clawbench.yaml) | `openclaw` | 129 v2 browser tasks with request interception and two judge rubrics |
 | [**ClawProBench**](examples/benchmarks/clawprobench.yaml) | `openclaw` | 26 core scenarios with workspace checks and OpenClaw-native tools |
 | [**Claw-Eval**](examples/benchmarks/claw-eval.yaml) | `openclaw` | 300 tasks with mock services, media, and simulated users |
-| [**SWE-Bench Pro**](https://valen-team.github.io/roller/benches/swebench-pro/) | `openclaw` | 731 software-engineering tasks across 11 repos scored by hidden tests |
-| [**VIALS**](https://valen-team.github.io/roller/benches/vials/) ([cookbook](examples/cookbook/vials-stirrup)) | `stirrup` | 161 scientific image tasks with code execution; pass^3 / avg@3 / pass@3 |
-| [**ZeroBench**](https://valen-team.github.io/roller/benches/zerobench/) ([cookbook](examples/cookbook/zerobench-claude-code)) | `claude-code` | 100 main or 334 sub-questions; strict `{final answer}` grading (avg@k / pass@k) |
+| [**SWE-Bench Pro**](https://valen-team.github.io/roller/docs/benchmarks/catalog/#swebench-pro) | `openclaw` | 731 software-engineering tasks across 11 repos scored by hidden tests |
+| [**VIALS**](https://valen-team.github.io/roller/docs/benchmarks/vision/#vials) ([cookbook](examples/cookbook/vials-stirrup)) | `stirrup` | 161 scientific image tasks with code execution; pass^3 / avg@3 / pass@3 |
+| [**ZeroBench**](https://valen-team.github.io/roller/docs/benchmarks/vision/#zerobench) ([cookbook](examples/cookbook/zerobench-claude-code)) | `claude-code` | 100 main or 334 sub-questions; strict `{final answer}` grading (avg@k / pass@k) |
 
 ---
 
@@ -261,8 +261,9 @@ runs/quickstart/
 
 <a id="documentation"></a>
 
-#### Full documentation ([valen-team.github.io/roller](https://valen-team.github.io/roller/))
-[Introduction](https://valen-team.github.io/roller/start/introduction/) · [Getting started](https://valen-team.github.io/roller/start/getting-started/) · [CLI reference](https://valen-team.github.io/roller/start/cli-reference/) · [Docker builds](https://valen-team.github.io/roller/start/docker-builds/) · [Task format](https://valen-team.github.io/roller/tasks/task-format/) · [Storage & Resume](https://valen-team.github.io/roller/tasks/task-bundle-and-storage/) · [User Simulator](https://valen-team.github.io/roller/tasks/user-simulator/) · [Trajectory outputs](https://valen-team.github.io/roller/traces/trajectory-outputs/) · [SFT format](https://valen-team.github.io/roller/traces/sft-format/) · [Viewer](https://valen-team.github.io/roller/traces/viewer/) · [Session import](https://valen-team.github.io/roller/traces/import/) · [Token IDs & logprobs](https://valen-team.github.io/roller/traces/token-ids/) · [Bench integration](https://valen-team.github.io/roller/benches/bench-format/) · [Coverage suite (1,624 tasks)](examples/coverage/README.en.md)
+#### Documentation
+
+[Quickstart](https://valen-team.github.io/roller/docs/) · [Collection](https://valen-team.github.io/roller/docs/collect/) · [Tasks](https://valen-team.github.io/roller/docs/tasks/) · [Harnesses](https://valen-team.github.io/roller/docs/harnesses/) · [Benchmarks](https://valen-team.github.io/roller/docs/benchmarks/) · [Scoring](https://valen-team.github.io/roller/docs/scoring/) · [Export](https://valen-team.github.io/roller/docs/export/) · [Viewer](https://valen-team.github.io/roller/docs/viewer/) · [CLI](https://valen-team.github.io/roller/docs/cli/)
 
 </details>
 

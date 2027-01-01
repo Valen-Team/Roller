@@ -1,6 +1,6 @@
 # WildClawBench on five Harnesses
 
-[English tutorial](https://valen-team.github.io/roller/cookbook/wildclawbench-open-models/) · [中文教程](https://valen-team.github.io/zh-Hans/roller/cookbook/wildclawbench-open-models/) · [Trajectories](https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories)
+[Benchmark setup](https://valen-team.github.io/roller/docs/benchmarks/) · [基准测试配置](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/) · [Trajectories](https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories)
 
 Collect, grade and browse 28 WildClawBench tasks with DeepSeek-V4.1-Flash-1017,
 GLM-5.3-Flash, Kimi K3 and Kimi K3.1 Pro. Each model runs each task three times:

@@ -157,7 +157,7 @@ _CARD_RUN_FILES = """\
 | `runs/<harness>-<model>/samples/<model>/<index>_<task>/` | Native session, unified trajectory, SFT record, scores and output files of one sample |
 
 The files of a sample are described in the
-[trajectory outputs guide](https://valen-team.github.io/roller/traces/trajectory-outputs/).
+[trajectory outputs guide](https://github.com/Valen-Team/Roller/blob/main/README.md#outputs).
 """
 
 # The files of a sample that its session and its table row are built from.

@@ -46,7 +46,7 @@ Maintainers give a first response to every new issue, discussion and pull reques
 
 ### Credit
 
-The notes of every release name the contributors whose pull requests it includes, and the [Contributors](README.md#contributors) table in the README is updated with each release.
+Release notes credit contributors to that release. The [README cards](README.md#contributors) refresh automatically.
 
 ### Contributions that need no knowledge of the core
 
@@ -99,7 +99,7 @@ To check a change against a real Harness, build its image as described in the Ha
 | SFT & XTuner export | `src/roller/sft.py`, `src/roller/compaction_sft.py`, `src/roller/compaction_parsers.py`, `src/roller/sft_dataset.py`, `src/roller/xtuner_dataset.py` |
 | Hugging Face export & redaction | `src/roller/hf_dataset.py`, `src/roller/hf_redaction.py`, `src/roller/redaction.py` |
 | Viewer | `src/roller/viewer/` |
-| Documentation | `roller/` and its Chinese counterpart in the [website repository](https://github.com/Valen-Team/valen-team.github.io) |
+| Documentation | [Handbook source and translation policy](docs/site/README.md) |
 | Machine-readable schemas | `schemas/` |
 
 ## Architecture layering
@@ -288,7 +288,7 @@ python -m pytest tests/test_fixtures.py -k sandbox
 
 ## Documentation
 
-The handbook is published at [valen-team.github.io/roller](https://valen-team.github.io/roller/). Edit its [source in this repository](docs/site/README.md).
+Read [Roller Docs](https://valen-team.github.io/roller/docs/) or [简体中文](https://valen-team.github.io/zh-Hans/roller/docs/). Edit the [guides in this repository](docs/site/README.md).
 
 ## Upgrading pinned Harness images
 
@@ -303,13 +303,13 @@ The handbook is published at [valen-team.github.io/roller](https://valen-team.gi
 1. Smoke-test both non-conflicting optional extra sets in clean virtual environments:
    - `.[test,swebench-pro,vials,zerobench,pdf,e2b]`
    - `.[test,stirrup]` (Python 3.12+)
-2. In the release PR, sync `README.md`, `README_zh-CN.md`, and cookbook READMEs (Harness/Benchmark counts, pinned image tags, capability matrix, and removal of any pre-release `git+https://` install notes; PyPI renders `README.md` from the release tag). Prepare the matching English/Chinese handbook updates in `valen-team.github.io` locally and verify with `npm run build`, but hold off on pushing the website until the release tag has finished publishing.
-3. In the release PR, add everyone whose pull request was merged since the previous release to the Contributors table in `README.md` and `README_zh-CN.md`, after the people already listed.
+2. In the release PR, sync `README.md`, `README_zh-CN.md`, and cookbook READMEs (Harness/Benchmark counts, pinned image tags, capability matrix, and removal of any pre-release `git+https://` install notes; PyPI renders `README.md` from the release tag). Update the [bilingual guides](docs/site/README.md) here. Preview the synced guides in the website checkout with `npm run sync:docs` and `npm run build`.
+3. Refresh the inline contributor links in both READMEs using the [contributor sync instructions](scripts/contributors/README.md).
 4. Set the version in `src/roller/version.py` and refresh `uv.lock` with `uv lock`.
 5. In `CHANGELOG.md`, rename the Unreleased section to `## <version> - <date>` and start a new empty Unreleased section. A test fails while the changelog has no section for the package version.
 6. End that version section with a `### Contributors` list naming the GitHub account of everyone whose pull request is in the release. The release workflow copies the section into the GitHub release notes.
 7. Run `pytest`, `ruff check`, and `ruff format --check`, merge the release PR, then push the tag `v<version>`. The release workflow builds the package, publishes it to PyPI, creates the GitHub release from that changelog section, and runs the Images workflow to publish the updated `ghcr.io/valen-team/roller-*` images.
-8. Once the PyPI release and GHCR images are live, push the prepared handbook updates to `valen-team.github.io` so every install and `docker pull` command in the live documentation works immediately.
+8. Once the PyPI release and GHCR images are live, publish the synced handbook on the website and verify its install and `docker pull` commands.
 
 ## Code of conduct
 
