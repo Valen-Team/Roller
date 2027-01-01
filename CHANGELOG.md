@@ -4,6 +4,10 @@ Notable changes to Roller. Versions follow the tags of this repository and the `
 
 ## Unreleased
 
+### Documentation
+
+- Added [English](docs/site/guides/en/index.md) and [Simplified Chinese](docs/site/guides/zh-Hans/index.md) guides for importing sessions, collecting trajectories, scoring runs and exporting training data.
+
 ### Fixed
 
 - Reports, the Viewer and Hugging Face exports now exclude PinchBench judge settings from the score when the total is missing or non-finite. This also applies to existing runs.
