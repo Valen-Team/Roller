@@ -12,7 +12,7 @@ QwenClawBench v1.1 contains 100 real-user-distribution OpenClaw tasks across
 
 Roller reuses the upstream tasks, assets, automated graders, LLM rubrics,
 weights, and 0.75 penalty threshold. It supports OpenClaw, Codex, Claude Code,
-Hermes, OpenCode, DeepSeek, and Pi. The adapter defaults to
+Hermes, OpenCode, DeepSeek, Pi, and Stirrup. The adapter defaults to
 `harness: openclaw`, which `--harness` can override. Other Harnesses can be
 used for exploration. Comparable leaderboard experiments should use OpenClaw and fix
 the image, agent model, judge model, and run count.
@@ -94,8 +94,8 @@ QWENCLAW_REQUIRE_JUDGE=0 \
 
 Arguments after the script are appended to `roller collect`, for example
 `--resume` or `--thinking high`. `MAX_STEPS` maps to the corresponding Claude
-Code, Hermes, OpenCode, DeepSeek, or Pi option. OpenClaw and Codex currently
-have no common CLI option for that limit.
+Code, Hermes, OpenCode, DeepSeek, Pi, or Stirrup option. OpenClaw and Codex
+currently have no common CLI option for that limit.
 
 <details>
 <summary>Describe the run in YAML instead</summary>
@@ -140,7 +140,7 @@ curl http://127.0.0.1:8000/v1/models
 ```
 
 For external API runs, Codex uses the Responses API, Claude Code uses the
-Anthropic Messages API, and Hermes, OpenCode, DeepSeek, and Pi use an
+Anthropic Messages API, and Hermes, OpenCode, DeepSeek, Pi, and Stirrup use an
 OpenAI-compatible Chat Completions API. See the
 [CLI reference](/roller/start/cli-reference/) for endpoint, key, and Harness step
 options.

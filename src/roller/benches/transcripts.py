@@ -21,6 +21,12 @@ def session_trajectory(session: Any) -> dict[str, Any]:
         )
         if source is None:
             raise RuntimeError(f"{name}: no native transcript available for grading")
+    elif name == "stirrup":
+        # Stirrup's agent loop runs in the collector process, so its journal is
+        # written on the host and never appears inside the task container.
+        source = session.output_dir / "rollout" / "trace.jsonl"
+        if not source.is_file():
+            raise RuntimeError("stirrup: no native transcript available for grading")
     else:
         source = session.output_dir / "rollout" / "bench-native.jsonl"
         source.parent.mkdir(parents=True, exist_ok=True)

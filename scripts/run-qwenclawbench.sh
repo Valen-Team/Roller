@@ -58,7 +58,7 @@ fi
 
 harness="${HARNESS:-openclaw}"
 case "$harness" in
-  openclaw | codex | claude-code | hermes | opencode | deepseek | pi) ;;
+  openclaw | codex | claude-code | hermes | opencode | deepseek | pi | stirrup) ;;
   *) fail "unsupported HARNESS: $harness" ;;
 esac
 
@@ -147,6 +147,7 @@ if [[ -n "$max_steps" ]]; then
     opencode) collect_args+=(--opencode-max-steps "$max_steps") ;;
     deepseek) collect_args+=(--deepseek-max-steps "$max_steps") ;;
     pi) collect_args+=(--pi-max-steps "$max_steps") ;;
+    stirrup) collect_args+=(--stirrup-max-steps "$max_steps") ;;
     *)
       printf 'warning: MAX_STEPS is not supported by the %s CLI and is ignored\n' \
         "$harness" >&2
