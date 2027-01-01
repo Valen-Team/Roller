@@ -325,9 +325,11 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
-**[Start with an issue](CONTRIBUTING.md#issue-first).** Wait for a maintainer to mark it `ready for PR`, then comment to claim the work and wait for assignment. Keep at most two PRs awaiting review. The guide lists exceptions.
+**[Quick feedback](https://github.com/Valen-Team/Roller/issues/new?template=feedback.yml)** Tell us where you got stuck collecting, grading or exporting a run. A few words in English or Chinese are enough.
 
-Check the [roadmap (#201)](https://github.com/Valen-Team/Roller/issues/201) and [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) labels, join [Discussions](https://github.com/Valen-Team/Roller/discussions), [Discord](https://discord.gg/TcVX8ks7bw), or our [WeChat community page](https://valen-team.github.io/community/), and run `pytest` + `ruff check` + `ruff format --check` before opening a PR. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+**Want to contribute?** [Browse available tasks](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22ready+for+PR%22) or [propose a change](https://github.com/Valen-Team/Roller/issues/new?template=feature_request.yml). [Claim an issue](CONTRIBUTING.md#issue-first) marked `ready for PR` and wait for assignment before opening a PR.
+
+[Report a bug](https://github.com/Valen-Team/Roller/issues/new?template=bug_report.yml) · [Roadmap](https://github.com/Valen-Team/Roller/issues/201) · [Discussions](https://github.com/Valen-Team/Roller/discussions) · [Discord](https://discord.gg/TcVX8ks7bw) · [WeChat](https://valen-team.github.io/community/) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a security or privacy concern privately](SECURITY.md)
 
 <a id="contributors"></a>
 <a href="https://github.com/Valen-Team/Roller/tree/contributor-cards">

@@ -4,9 +4,17 @@ Review diffs for real failures and excess complexity. Ignore style or formatting
 
 ## Issue triage and PR review
 
-Start new reports and proposals at `needs triage`. Use `needs reproduction` when evidence is missing. Mark verified bugs `bug` and `confirmed`. Record the accepted scope on the issue before adding `ready for PR`, then assign the work to the contributor who claims it. Remove outdated status labels as the issue progresses.
+1. Start at `needs triage`. Summarize the user's goal and obstacle. Ask only for missing details. Use `needs reproduction` when you need an example.
+2. Mark verified bugs `bug` and `confirmed`. Link duplicates and explain `wontfix` decisions.
+3. Write down the scope, starting point and acceptance criteria. On approval, replace triage labels with `ready for PR` to list the issue under [available tasks](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22ready+for+PR%22). Assign it when claimed. After two days without a PR or update, unassign it. Remove `ready for PR` if deferred. Close completed or superseded tasks with a link.
+
+**分流时**先标 `needs triage`，概括目标和困难，只追问缺失的信息。需要示例时标 `needs reproduction`。已复现的故障标 `bug` 和 `confirmed`，重复问题链接原帖，`wontfix` 说明原因。
+
+**[可认领任务](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22ready+for+PR%22)** 写清范围、入手位置和验收方式。获批后将分流标签换成 `ready for PR`，有人认领再分配。两天未提 PR 也未更新进展就解除分配。暂缓时移除 `ready for PR`，已完成或被替代的任务附链接关闭。
 
 Follow the [issue-first policy](CONTRIBUTING.md#issue-first) and its exceptions. Leave PRs already open when the policy took effect under the previous process.
+
+[Report security or privacy concerns privately](SECURITY.md). [安全或隐私问题请私下报告](SECURITY.md#简体中文)。
 
 - Check that the linked issue has `ready for PR`, the work is assigned to the author and the change fits the approved scope. A `confirmed` bug still needs agreement on the fix.
 - Ask for a reproducer when the only evidence is a code reading. Check that the author verified the change, including any AI-generated code.

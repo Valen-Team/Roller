@@ -325,9 +325,11 @@ runs/quickstart/
 
 ## 参与贡献
 
-**[先提 Issue](CONTRIBUTING.md#issue-first)。** 请等维护者标记 `ready for PR` 后留言认领，获分配后再提 PR。每人同时待审的 PR 最多两个，例外情况见贡献指南。
+**[快速反馈](https://github.com/Valen-Team/Roller/issues/new?template=feedback.yml)** 采集、评分或导出时卡在哪一步？中英文均可，几句话就够了。
 
-欢迎查看[路线图（#201）](https://github.com/Valen-Team/Roller/issues/201)与 [`good first issue`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签，加入 [Discussions](https://github.com/Valen-Team/Roller/discussions)、[Discord](https://discord.gg/TcVX8ks7bw) 或访问[社区与微信群页面](https://valen-team.github.io/zh-Hans/community/)；提交 PR 前请运行 `pytest`、`ruff check` 与 `ruff format --check`。详见 [CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md) 与 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+**想参与开发？** [查看可认领任务](https://github.com/Valen-Team/Roller/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22ready+for+PR%22)，或[提出改动建议](https://github.com/Valen-Team/Roller/issues/new?template=feature_request.yml)。请按[贡献指南](CONTRIBUTING.md#issue-first)认领标有 `ready for PR` 的 Issue，等维护者分配给你后再提 PR。
+
+[报告故障](https://github.com/Valen-Team/Roller/issues/new?template=bug_report.yml) · [路线图](https://github.com/Valen-Team/Roller/issues/201) · [讨论区](https://github.com/Valen-Team/Roller/discussions) · [Discord](https://discord.gg/TcVX8ks7bw) · [微信交流群](https://valen-team.github.io/zh-Hans/community/) · [行为准则](CODE_OF_CONDUCT.md) · [私下报告安全或隐私问题](SECURITY.md#简体中文)
 
 <a id="贡献者"></a>
 <a href="https://github.com/Valen-Team/Roller/tree/contributor-cards">

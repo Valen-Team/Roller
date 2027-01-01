@@ -1,0 +1,18 @@
+name: Quick feedback / 快速反馈
+description: A few words about your experience or idea. / 几句话说说使用感受或想法。
+labels: ["needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Omit keys, private endpoints and raw session data. [Report security or privacy concerns privately](https://github.com/Valen-Team/Roller/security/advisories/new).
+
+        内容将公开。请移除密钥、内部地址和原始会话数据。[安全或隐私问题请私下报告](https://github.com/Valen-Team/Roller/security/advisories/new)。
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What were you trying to run, and where did you get stuck? / 想用 Roller 跑什么，卡在哪一步？
+      description: English or Chinese is welcome. No logs or code needed. / 中英文均可，无需日志或代码。
+      placeholder: "I collected a run but couldn't find its scores. / 采集完成了，但我找不到评分结果。"
+    validations:
+      required: true
