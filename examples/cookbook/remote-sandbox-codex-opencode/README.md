@@ -74,7 +74,7 @@ A real collection needs:
 
 | Setting | Codex | OpenCode |
 | --- | --- | --- |
-| Sandbox template | `codex` on the `PATH` and the collector's Roller version on the template's Python path, as the [Codex note in the README](../../../README.md#capability-matrix) describes | Built as the [OpenCode runtime guide](../../../docker/opencode/README.md) describes |
+| Sandbox template | `codex` on the `PATH` and the collector's Roller version on the template's Python path | Built as the [OpenCode runtime guide](../../../docker/opencode/README.md) describes |
 | Model endpoint | A Responses API base, `--codex-api-base` | A Chat Completions API base, `--opencode-api-base` |
 | Model key | `OPENAI_API_KEY`, or the variable `--codex-api-key-env` names | `OPENAI_API_KEY`, or the variable `--opencode-api-key-env` names |
 | Provider | `E2B_API_KEY` for `e2b`, or what your provider package reads | same |

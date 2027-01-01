@@ -28,9 +28,9 @@
 <p align="center">
   <a href="README.md">English</a> · <strong>简体中文</strong> ·
   <a href="https://arxiv.org/abs/2611.40591">技术报告</a> ·
-  <a href="https://valen-team.github.io/zh-Hans/roller/">完整文档</a> ·
-  <a href="https://valen-team.github.io/zh-Hans/roller/start/cli-reference/">CLI 参考</a> ·
-  <a href="https://valen-team.github.io/zh-Hans/roller/cookbook/">Cookbook</a> ·
+  <a href="https://valen-team.github.io/zh-Hans/roller/docs/">完整文档</a> ·
+  <a href="https://valen-team.github.io/zh-Hans/roller/docs/cli/">CLI 参考</a> ·
+  <a href="examples/README.md#实战案例">Cookbook</a> ·
   <a href="examples/README.md">命令示例</a> ·
   <a href="https://github.com/Valen-Team">by Valen Team ↗</a>
 </p>
@@ -70,7 +70,7 @@ uv tool install roller-agent    # 或：python -m pip install roller-agent
 
 ### 1. 零门槛导入本机会话（无需 Docker 与模型服务）
 
-电脑里已有 **Claude Code**、**Codex**、**OpenCode** 或 **Pi** 的历史会话？直接导入为标准运行目录，在只读 Viewer 里逐帧回看每次工具调用与返回结果（[会话导入指南 →](https://valen-team.github.io/zh-Hans/roller/traces/import/)）。
+电脑里已有 **Claude Code**、**Codex**、**OpenCode** 或 **Pi** 的历史会话？直接导入为标准运行目录，在只读 Viewer 里逐帧回看每次工具调用与返回结果（[会话导入指南 →](https://valen-team.github.io/zh-Hans/roller/docs/)）。
 
 ```bash
 roller import --dry-run                             # 按项目预览本机会话
@@ -107,7 +107,7 @@ roller export runs/my-sessions --format hf --output my-sessions-hf
 roller export runs/my-sessions
 ```
 
-`--format hf` 会自动替换模型端点、主机名、本机路径、用户名和凭据，并将未归类残留写入 `<output>.redaction-report.json`——上传前核对报告、按需补充 `--redact-rules FILE` 并做一次密钥扫描即可。欢迎浏览我们公开的 1,680 条轨迹集：[Roller-WildClawBench-Trajectories](https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories)（[采集 Cookbook →](https://valen-team.github.io/zh-Hans/roller/cookbook/wildclawbench-open-models/)）。
+`--format hf` 会自动替换模型端点、主机名、本机路径、用户名和凭据，并将未归类残留写入 `<output>.redaction-report.json`——上传前核对报告、按需补充 `--redact-rules FILE` 并做一次密钥扫描即可。欢迎浏览我们公开的 1,680 条轨迹集：[Roller-WildClawBench-Trajectories](https://huggingface.co/datasets/Valen-Team/Roller-WildClawBench-Trajectories)（[采集 Cookbook →](examples/cookbook/wildclawbench-open-models/)）。
 
 ---
 
@@ -149,14 +149,14 @@ roller view runs/quickstart
   autoload -Uz compinit && compinit && eval "$(roller completion zsh)"    # zsh
   roller completion fish | source                                         # fish
   ```
-- **最小自定义 Task**（支持 `.jsonl`、JSON 数组或 `{"tasks": [...]}`，详见 [Task 格式参考](https://valen-team.github.io/zh-Hans/roller/tasks/task-format/)）：
+- **最小自定义 Task**（支持 `.jsonl`、JSON 数组或 `{"tasks": [...]}`，详见 [Task 格式参考](https://valen-team.github.io/zh-Hans/roller/docs/tasks/)）：
   ```json
   {"schema_version":"roller.task/v1","id":"hello","prompt":"计算 2+3，只回复数字。"}
   ```
 
 </details>
 
-[完整快速上手指南 →](https://valen-team.github.io/zh-Hans/roller/start/getting-started/)
+[采集指南 →](https://valen-team.github.io/zh-Hans/roller/docs/collect/)
 
 ---
 
@@ -164,18 +164,18 @@ roller view runs/quickstart
 
 ## 支持的 8 种 Harness
 
-通过 `--harness` 全局指定，或在单个 task 中用 `harness` 字段覆盖。全部 8 种运行时共享同一套任务格式与输出目录结构。
+通过 `--harness` 全局指定，或在单个 task 中用 `harness` 字段覆盖。各运行时共享任务格式和输出结构。请先[核对模型协议](https://valen-team.github.io/zh-Hans/roller/docs/harnesses/)，再[预演单个任务](https://valen-team.github.io/zh-Hans/roller/docs/harnesses/setup/)。
 
 | Harness | 模型 API 与特点 | 远程沙箱 | Token IDs / User Sim | `roller import` | 镜像 |
 | --- | --- | --- | --- | --- | --- |
-| [**OpenClaw**](https://valen-team.github.io/zh-Hans/roller/harnesses/openclaw-configuration/) *（默认）* | OpenAI Responses / Chat · 多模态 | — | 均支持 | — | `ghcr.io/openclaw/openclaw:2026.11.10` |
-| [**Codex**](https://valen-team.github.io/zh-Hans/roller/harnesses/codex-configuration/) | OpenAI Responses · Codex CLI | 单智能体任务 | 均支持 *（token 需转换参数）* | `~/.codex` | `ghcr.io/valen-team/roller-codex:0.172.0` |
-| [**Claude Code**](https://valen-team.github.io/zh-Hans/roller/harnesses/claude-code-configuration/) | Anthropic `/v1/messages` · 原生 thinking | 支持 | 均支持 *（token 需转换参数）* | `~/.claude` | 本地构建（`docker/claude-code`） |
-| [**Hermes**](https://valen-team.github.io/zh-Hans/roller/harnesses/hermes-configuration/) | OpenAI Chat · 终端与文件工具 | — | 均支持 | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
-| [**OpenCode**](https://valen-team.github.io/zh-Hans/roller/harnesses/opencode-configuration/) | OpenAI Chat · OpenCode CLI | 单智能体任务 | 均支持 | `~/.local/share/opencode` | `ghcr.io/valen-team/roller-opencode:1.19.6` |
-| [**DeepSeek Harness**](https://valen-team.github.io/zh-Hans/roller/harnesses/deepseek-configuration/) | DeepSeek Messages · 持久化 Bash | WildClawBench（`e2b`） | 均支持 | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
-| [**Pi Agent**](https://valen-team.github.io/zh-Hans/roller/harnesses/pi-configuration/) | OpenAI Chat · 7 个文件与终端工具 | — | 均支持 | `~/.pi/agent/sessions` | `ghcr.io/valen-team/roller-pi:1.6.1` |
-| [**Stirrup**](https://valen-team.github.io/zh-Hans/roller/harnesses/stirrup-configuration/) | OpenAI Chat · `code_exec` + `view_image` | 支持 | Token IDs | — | `python:3.13-slim` |
+| **OpenClaw** *（默认）* | OpenAI Responses / Chat · 多模态 | — | 均支持 | — | `ghcr.io/openclaw/openclaw:2026.11.10` |
+| **Codex** | OpenAI Responses · Codex CLI | 单智能体任务 | 均支持 *（token 需转换参数）* | `~/.codex` | `ghcr.io/valen-team/roller-codex:0.172.0` |
+| **Claude Code** | Anthropic `/v1/messages` · 原生 thinking | 支持 | 均支持 *（token 需转换参数）* | `~/.claude` | 本地构建（`docker/claude-code`） |
+| **Hermes** | OpenAI Chat · 终端与文件工具 | — | 均支持 | — | `ghcr.io/valen-team/roller-hermes:8fc037444731` |
+| **OpenCode** | OpenAI Chat · OpenCode CLI | 单智能体任务 | 均支持 | `~/.local/share/opencode` | `ghcr.io/valen-team/roller-opencode:1.19.6` |
+| **DeepSeek Harness** | DeepSeek Messages · 持久化 Bash | WildClawBench（`e2b`） | 均支持 | — | `ghcr.io/valen-team/roller-deepseek:0.2.2rc2` |
+| **Pi Agent** | OpenAI Chat · 7 个文件与终端工具 | — | 均支持 | `~/.pi/agent/sessions` | `ghcr.io/valen-team/roller-pi:1.6.1` |
+| **Stirrup** | OpenAI Chat · `code_exec` + `view_image` | 支持 | Token IDs | — | `python:3.13-slim` |
 
 <details>
 <summary>展开查看：远程沙箱（E2B、Alibaba ROCK、自定义插件）与 Stirrup 说明</summary>
@@ -192,20 +192,20 @@ roller view runs/quickstart
 
 ## 已适配的 10 大 Benchmark
 
-支持 `roller collect --bench` 一键启动，也支持 YAML 配置文件（`roller bench run --config ...`，见 [Benchmark 运行配置](https://valen-team.github.io/zh-Hans/roller/benches/benchmark-standard/)）。运行后可用 `roller bench report RUN_DIR --format markdown|csv` 导出汇总表。
+支持 `roller collect --bench` 一键启动，也支持 YAML 配置文件（`roller bench run --config ...`，见 [Benchmark 运行配置](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/)）。运行后可用 `roller bench report RUN_DIR --format markdown|csv` 导出汇总表。
 
 | Benchmark | 默认 Harness | 题目范围与评分方式 |
 | --- | --- | --- |
-| [**WildClawBench**](https://valen-team.github.io/zh-Hans/roller/benches/wildclawbench/) | `openclaw` | 6 类共 60 道真实场景任务 |
-| [**SkillsBench**](https://valen-team.github.io/zh-Hans/roller/benches/skillsbench/) | `opencode` | 每题独立构建环境，分 with-skill / no-skill 由官方 verifier 评分 |
-| [**PinchBench**](https://valen-team.github.io/zh-Hans/roller/benches/pinchbench/) | `openclaw` | 自动评分、LLM judge、混合评分与多 session 任务 |
-| [**QwenClawBench**](https://valen-team.github.io/zh-Hans/roller/benches/qwenclawbench/) | `openclaw` | 8 个领域共 100 道任务，支持单题多次采样 |
+| [**WildClawBench**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/) | `openclaw` | 6 类共 60 道真实场景任务 |
+| [**SkillsBench**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/catalog/#skillsbench) | `opencode` | 每题独立构建环境，分 with-skill / no-skill 由官方 verifier 评分 |
+| [**PinchBench**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/catalog/) | `openclaw` | 自动评分、LLM judge、混合评分与多 session 任务 |
+| [**QwenClawBench**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/catalog/) | `openclaw` | 8 个领域共 100 道任务，支持单题多次采样 |
 | [**ClawBench**](examples/benchmarks/clawbench.yaml) | `openclaw` | v2 的 129 个浏览器任务，支持请求拦截和宽松、严格两种评审 |
 | [**ClawProBench**](examples/benchmarks/clawprobench.yaml) | `openclaw` | 26 个核心场景，支持工作区检查和 OpenClaw 原生工具 |
 | [**Claw-Eval**](examples/benchmarks/claw-eval.yaml) | `openclaw` | 300 个任务，涵盖模拟服务、多模态文件与用户多轮对话 |
-| [**SWE-Bench Pro**](https://valen-team.github.io/zh-Hans/roller/benches/swebench-pro/) | `openclaw` | 11 个仓库共 731 道软件工程任务，官方实例镜像内隐藏测试评分 |
-| [**VIALS**](https://valen-team.github.io/zh-Hans/roller/benches/vials/)（[Cookbook](examples/cookbook/vials-stirrup)） | `stirrup` | 161 道科学图像代码执行题，报告 pass^3 / avg@3 / pass@3 |
-| [**ZeroBench**](https://valen-team.github.io/zh-Hans/roller/benches/zerobench/)（[Cookbook](examples/cookbook/zerobench-claude-code)） | `claude-code` | 100 道主问题或 334 道子问题，官方 `{final answer}` 严格规则评分 |
+| [**SWE-Bench Pro**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/catalog/#swebench-pro) | `openclaw` | 11 个仓库共 731 道软件工程任务，官方实例镜像内隐藏测试评分 |
+| [**VIALS**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/vision/#vials)（[Cookbook](examples/cookbook/vials-stirrup)） | `stirrup` | 161 道科学图像代码执行题，报告 pass^3 / avg@3 / pass@3 |
+| [**ZeroBench**](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/vision/#zerobench)（[Cookbook](examples/cookbook/zerobench-claude-code)） | `claude-code` | 100 道主问题或 334 道子问题，官方 `{final answer}` 严格规则评分 |
 
 ---
 
@@ -261,8 +261,9 @@ runs/quickstart/
 
 <a id="documentation"></a>
 
-#### 完整文档索引（[valen-team.github.io/zh-Hans/roller](https://valen-team.github.io/zh-Hans/roller/)）
-[Roller 简介](https://valen-team.github.io/zh-Hans/roller/start/introduction/) · [快速上手](https://valen-team.github.io/zh-Hans/roller/start/getting-started/) · [CLI 参数参考](https://valen-team.github.io/zh-Hans/roller/start/cli-reference/) · [Docker 构建与镜像源](https://valen-team.github.io/zh-Hans/roller/start/docker-builds/) · [Task 格式参考](https://valen-team.github.io/zh-Hans/roller/tasks/task-format/) · [存储与 Resume](https://valen-team.github.io/zh-Hans/roller/tasks/task-bundle-and-storage/) · [User Simulator](https://valen-team.github.io/zh-Hans/roller/tasks/user-simulator/) · [轨迹产出指南](https://valen-team.github.io/zh-Hans/roller/traces/trajectory-outputs/) · [SFT 数据格式](https://valen-team.github.io/zh-Hans/roller/traces/sft-format/) · [Viewer](https://valen-team.github.io/zh-Hans/roller/traces/viewer/) · [会话导入](https://valen-team.github.io/zh-Hans/roller/traces/import/) · [Token ID 与 logprob](https://valen-team.github.io/zh-Hans/roller/traces/token-ids/) · [Bench 接入与评分](https://valen-team.github.io/zh-Hans/roller/benches/bench-format/) · [1,624 项覆盖测试](examples/coverage/README.md)
+#### 文档
+
+[快速上手](https://valen-team.github.io/zh-Hans/roller/docs/) · [采集](https://valen-team.github.io/zh-Hans/roller/docs/collect/) · [任务](https://valen-team.github.io/zh-Hans/roller/docs/tasks/) · [运行框架](https://valen-team.github.io/zh-Hans/roller/docs/harnesses/) · [基准测试](https://valen-team.github.io/zh-Hans/roller/docs/benchmarks/) · [评分](https://valen-team.github.io/zh-Hans/roller/docs/scoring/) · [导出](https://valen-team.github.io/zh-Hans/roller/docs/export/) · [查看器](https://valen-team.github.io/zh-Hans/roller/docs/viewer/) · [CLI](https://valen-team.github.io/zh-Hans/roller/docs/cli/)
 
 </details>
 

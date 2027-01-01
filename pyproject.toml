@@ -36,7 +36,7 @@ stirrup = ["stirrup==0.2.2; python_version >= '3.12'"]
 
 [project.urls]
 Homepage = "https://github.com/Valen-Team/Roller"
-Documentation = "https://valen-team.github.io/roller/"
+Documentation = "https://valen-team.github.io/roller/docs/"
 Issues = "https://github.com/Valen-Team/Roller/issues"
 
 [project.scripts]
